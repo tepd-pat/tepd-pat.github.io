@@ -134,6 +134,8 @@
     fillSelect(f.elements.schoolType, P.LISTS.schoolTypes);
     fillSelect(f.elements.track, P.LISTS.tracks);
     fillSelect(f.elements.stage, P.LISTS.stages);
+    fillSelect(f.elements.project, P.LISTS.projects);
+    f.elements.project.value = lastProject();
     f.elements.assessDate.value = P.todayIso();
     var h = '';
     P.CRITERIA.forEach(function (c, idx) {
@@ -157,9 +159,10 @@
     f.addEventListener('change', onFormChange);
   }
 
+  function lastProject() { try { return localStorage.getItem('pat.project') || ''; } catch (e) { return ''; } }
   function readForm() {
     var f = $('#patForm'), d = {};
-    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage'].forEach(function (n) {
+    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage', 'project'].forEach(function (n) {
       d[n] = P.digits(f.elements[n].value).trim();
     });
     d.ministerialNo = d.ministerialNo.replace(/\s+/g, '');
@@ -174,7 +177,7 @@
   }
   function writeForm(d) {
     var f = $('#patForm');
-    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage'].forEach(function (n) {
+    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage', 'project'].forEach(function (n) {
       if (d[n] != null) f.elements[n].value = d[n];
     });
     $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === d.version; });
@@ -187,11 +190,11 @@
   }
 
   // ------------------------------------------------------------ التحقق
-  var LABELS = { ministerialNo: 'الرقم الوزاري', studentName: 'اسم المعلم الطالب', gender: 'الجنس', directorate: 'المديرية', schoolType: 'نوع المدرسة', track: 'مسار الدبلوم', assessDate: 'التاريخ', stage: 'مرحلة التقييم', version: 'نوع النسخة' };
+  var LABELS = { ministerialNo: 'الرقم الوزاري', studentName: 'اسم المعلم الطالب', gender: 'الجنس', directorate: 'المديرية', schoolType: 'نوع المدرسة', track: 'مسار الدبلوم', assessDate: 'التاريخ', stage: 'مرحلة التقييم', version: 'نوع النسخة', project: 'اسم المشروع' };
   function validate(d) {
     if (!/^\d{3,15}$/.test(d.ministerialNo)) return ['ministerialNo', 'الرقم الوزاري أرقام فقط.'];
     if (d.studentName.split(' ').length < 2) return ['studentName', 'اكتب اسم المعلم الطالب كاملاً.'];
-    var order = ['gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage', 'version'];
+    var order = ['gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage', 'project', 'version'];
     for (var j = 0; j < order.length; j++) if (!d[order[j]]) return [order[j], 'اختر ' + LABELS[order[j]] + '.'];
     for (var i = 1; i <= 11; i++) {
       if (!d['c' + i]) return ['c' + i, 'اختر تقدير المعيار ' + i + '.'];
@@ -237,6 +240,7 @@
     var f = $('#patForm'), prev = readForm();
     f.reset();
     f.elements.assessDate.value = keepContext ? prev.assessDate : P.todayIso();
+    f.elements.project.value = prev.project || lastProject();
     if (keepContext) { f.elements.stage.value = prev.stage; $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === prev.version; }); }
     setEditing(null);
     localStorage.removeItem(DKEY);
@@ -270,6 +274,7 @@
         if (r.field) return markInvalid(r.field, r.message);
         return P.toast(r.message + ' (مسودتك محفوظة على هذا الجهاز)', 'err', 8000);
       }
+      try { localStorage.setItem('pat.project', d.project); } catch (e) {}
       upsertStudent(r.record);
       P.busy(true, 'جارٍ إنشاء PDF…');
       return P.downloadPdf(r.record, cohort.name).then(function () {

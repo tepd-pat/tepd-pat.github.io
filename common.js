@@ -19,8 +19,13 @@
     schoolTypes: ['مدرسة اكاديمية', 'مدرسة مهنية', 'مدرسة شاملة'],
     tracks: ['المسار العام', 'مسار اللغة العربية', 'مسار الرياضيات', 'مسار العلوم', 'مسار الصفوف الثلاثة الأولى'],
     stages: ['التقييم 1', 'التقييم 2'],
-    versions: ['PAT1', 'Final PAT']
+    versions: ['PAT1', 'Final PAT'],
+    projects: ['وزارة', 'وزارة/بيتك', 'تطوير']
   };
+
+  // اسم المشروع كما يظهر تحت العنوان في PDF
+  var PROJECT_EN = { 'وزارة': 'MOE Project', 'وزارة/بيتك': 'MOE / Baitak Project', 'تطوير': 'Tatweer Project' };
+  var DEFAULT_PROJECT = 'وزارة';
 
   var LEVELS = { '1': 'مبتدئ 1', '2': 'متمكن 2', '3': 'خبير 3' };
 
@@ -155,6 +160,7 @@
       'التاريخ': rec.assessDate,
       'مرحلة التقييم': rec.stage,
       'نوع النسخة': rec.version,
+      'اسم المشروع': rec.project || DEFAULT_PROJECT,
       'مدرس المعلمين': rec.teName,
       'الشعبة': rec.section,
       'TE Initial': rec.teInitial,
@@ -230,7 +236,7 @@
         esc('نقاط القوة\n' + (rec['str' + k] || '') + '\nنقطة تطوير\n' + (rec['dev' + k] || '')) + '</div></div>';
     }
     var h = '<div class="jp"><div class="jp-band"><div class="jp-date" dir="ltr">' + enDate(new Date()) + '</div>' +
-      '<div class="jp-title">أداة تقييم الأداء للدبلوم المهني في التعليم</div><div class="jp-sub" dir="ltr">TEPD PAT Tool - MOE Project</div></div><div class="jp-body">';
+      '<div class="jp-title">أداة تقييم الأداء للدبلوم المهني في التعليم</div><div class="jp-sub" dir="ltr">TEPD PAT Tool - ' + esc(PROJECT_EN[rec.project || DEFAULT_PROJECT] || rec.project) + '</div></div><div class="jp-body">';
     h += row('Information', rec.teName, { enK: true });
     h += row('المديرية', [rec.directorate], { chips: true });
     h += row('المشرف/ة الأكاديمي', [rec.teName], { chips: true });
@@ -285,7 +291,7 @@
   function num(s) { var n = parseInt(String(s).replace(/\D/g, ''), 10); return isNaN(n) ? 9999 : n; }
 
   global.PAT = {
-    API_URL: API_URL, COHORTS: COHORTS, LISTS: LISTS, LEVELS: LEVELS, EVIDENCE: EVIDENCE, CRITERIA: CRITERIA,
+    API_URL: API_URL, COHORTS: COHORTS, PROJECT_EN: PROJECT_EN, DEFAULT_PROJECT: DEFAULT_PROJECT, LISTS: LISTS, LEVELS: LEVELS, EVIDENCE: EVIDENCE, CRITERIA: CRITERIA,
     COMMENT_AFTER: COMMENT_AFTER, COMMENT_RANGE: COMMENT_RANGE,
     $: $, $all: $all, esc: esc, digits: digits, normSection: normSection, todayIso: todayIso, cohortFromUrl: cohortFromUrl, safeName: safeName,
     toast: toast, busy: busy, askPin: askPin, post: post,
