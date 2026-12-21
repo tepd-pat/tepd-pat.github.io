@@ -210,54 +210,50 @@
   function pdfFileName(rec) {
     return safeName(rec.ministerialNo + '_' + rec.version + '_' + (rec.teInitial || '')) + '.pdf';
   }
-  function pdfHtml(rec, cohortName) {
-    var info = [
-      ['المعلم الطالب/ة', rec.studentName, 'الرقم الوزاري / الأكاديمي', rec.ministerialNo],
-      ['الجنس', rec.gender, 'المديرية', rec.directorate],
-      ['نوع المدرسة', rec.schoolType, 'مسار الدبلوم', rec.track],
-      ['مرحلة التقييم', rec.stage, 'التاريخ', rec.assessDate],
-      ['المشرف/ة الأكاديمي', rec.teName, 'QRTA Email', rec.teEmail],
-      ['الشعبة', rec.section, 'TE Initial', rec.teInitial]
-    ];
-    var h = '<div class="pdf"><div class="pdf-head"><div><h1>أداة تقييم الأداء للدبلوم المهني في التعليم</h1>' +
-      '<div class="sub">TEPD PAT Tool — Tatweer Project' + (cohortName ? ' · ' + esc(cohortName) : '') + '</div></div>' +
-      '<div class="pdf-badge">' + (rec.version === 'PAT1' ? 'النسخة الأولى — PAT1' : 'النسخة النهائية — Final PAT') + '</div></div>';
-    h += '<table class="pdf-info">' + info.map(function (r) {
-      return '<tr><td class="k">' + r[0] + '</td><td>' + esc(r[1]) + '</td><td class="k">' + r[2] + '</td><td>' + esc(r[3]) + '</td></tr>';
-    }).join('') + '</table>';
-    h += '<table class="pdf-crit"><thead><tr><th>#</th><th>المعيار</th><th>مبتدئ 1</th><th>متمكن 2</th><th>خبير 3</th><th>الأدلة</th></tr></thead><tbody>';
-    for (var i = 1; i <= 11; i++) {
-      var v = String(rec['c' + i]);
-      h += '<tr><td class="n">' + i + '</td><td><div class="c-name">' + CRITERIA[i - 1][0] + '</div><div class="c-desc">' + CRITERIA[i - 1][1] + '</div></td>';
-      ['1', '2', '3'].forEach(function (l) { h += '<td class="lvl' + (v === l ? ' on' : '') + '">' + (v === l ? '✓' : '') + '</td>'; });
-      h += '<td class="evid">' + evidenceNames(rec['e' + i]).map(esc).join('<br>') + '</td></tr>';
-      var k = COMMENT_AFTER[i];
-      if (k) {
-        h += '<tr class="cm"><td></td><td colspan="5"><b>نقاط القوة (' + COMMENT_RANGE[k] + '):</b> ' + esc(rec['str' + k]).replace(/\n/g, '<br>') +
-          '<br><b>نقطة التطوير:</b> ' + esc(rec['dev' + k]).replace(/\n/g, '<br>') + '</td></tr>';
-      }
-    }
-    var t = totals(rec);
-    h += '</tbody></table>';
-    h += '<div class="pdf-sign"><div>المشرف/ة الأكاديمي: ' + esc(rec.teName) + '</div><div>المعلم الطالب/ة: ' + esc(rec.studentName) + '</div></div>';
-    h += '<div class="pdf-foot"><span>مجموع التقديرات: ' + t.sum + ' / 33 — المتوسط: ' + t.avg + '</span><span>آخر تعديل: ' + esc((rec.updatedAt || '').replace('T', ' ')) + ' · نسخة ' + esc(rec.revision || '1') + '</span></div></div>';
-    return h;
+  function enDate(d) {
+    return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   }
-  function downloadPdf(rec, cohortName) {
-    var stage = document.getElementById('pdf-stage');
-    if (!stage) { stage = document.createElement('div'); stage.id = 'pdf-stage'; document.body.appendChild(stage); }
-    stage.innerHTML = pdfHtml(rec, cohortName);
-    var el = stage.firstChild;
-    return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
-      return html2pdf().set({
-        margin: [6, 6, 8, 6],
-        filename: pdfFileName(rec),
-        image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'avoid-all'] }
-      }).from(el).save();
-    }).then(function () { stage.innerHTML = ''; });
+  function isoToEnDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? enDate(new Date(+m[1], +m[2] - 1, +m[3])) : esc(iso);
+  }
+  /** قالب PDF مطابق لنسخة JotForm الرسمية (TEPD PAT Tool - MOE Project) */
+  function pdfHtml(rec) {
+    function row(k, v, opts) {
+      opts = opts || {};
+      var val = opts.chips ? '<div class="jp-chips">' + v.map(function (x) { return '<span class="jp-chip">' + esc(x) + '</span>'; }).join('') + '</div>'
+        : '<div class="jp-v' + (opts.enV ? ' en' : '') + '"' + (opts.enV ? ' dir="ltr"' : '') + '>' + esc(v) + '</div>';
+      return '<div class="jp-row blk' + (opts.chips ? ' c' : '') + '"><div class="jp-k' + (opts.enK ? ' en' : '') + '"' + (opts.enK ? ' dir="ltr"' : '') + '>' + (opts.rawK || esc(k)) + '</div>' + val + '</div>';
+    }
+    function comments(k) {
+      return '<div class="jp-cm blk"><h4>اكتب نقطتي قوة و ومجالا واحدا للتطوير أينما وردت</h4><div>' +
+        esc('نقاط القوة\n' + (rec['str' + k] || '') + '\nنقطة تطوير\n' + (rec['dev' + k] || '')) + '</div></div>';
+    }
+    var h = '<div class="jp"><div class="jp-band"><div class="jp-date" dir="ltr">' + enDate(new Date()) + '</div>' +
+      '<div class="jp-title">أداة تقييم الأداء للدبلوم المهني في التعليم</div><div class="jp-sub" dir="ltr">TEPD PAT Tool - MOE Project</div></div><div class="jp-body">';
+    h += row('Information', rec.teName, { enK: true });
+    h += row('المديرية', [rec.directorate], { chips: true });
+    h += row('المشرف/ة الأكاديمي', [rec.teName], { chips: true });
+    h += row('QRTA Email', rec.teEmail, { enK: true, enV: true });
+    h += row('الرقم الوزاري / الأكاديمي للمعلم الطالب', rec.ministerialNo, { enV: true });
+    h += row('المعلم الطالب/ ة', rec.studentName);
+    h += row('الجنس', [rec.gender], { chips: true });
+    h += row('نوع المدرسة', [rec.schoolType], { chips: true });
+    h += row('مسار الدبلوم', [rec.track], { chips: true });
+    h += row('التاريخ', isoToEnDate(rec.assessDate), { enV: true });
+    h += row('مرحلة التقييم', [rec.stage], { chips: true });
+    for (var i = 1; i <= 11; i++) {
+      h += '<div class="blk"><div class="jp-ch">المعيار ' + i + ': ' + esc(CRITERIA[i - 1][0]) + '</div>' +
+        '<div class="jp-tbl"><div class="jp-desc">' + esc(CRITERIA[i - 1][1]) + '</div><div class="jp-lvl">' + esc(LEVELS[rec['c' + i]] || '') + '</div></div></div>';
+      if (i === 2) h += comments(1);
+      if (i === 11) h += comments(3);
+      h += row('', evidenceNames(rec['e' + i]), { chips: true, rawK: 'دليل المعيار <span class="num">' + i + '</span>' });
+      if (i === 7) h += comments(2);
+    }
+    return h + '</div></div>';
+  }
+  function downloadPdf(rec) {
+    return window.PATPDF.download(pdfHtml(rec), pdfFileName(rec));
   }
 
   /** أوراق Excel لدفعة: ملخص + كل النماذج + ورقة لكل مدرس */
