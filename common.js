@@ -24,7 +24,7 @@
   };
 
   // اسم المشروع كما يظهر تحت العنوان في PDF
-  var PROJECT_EN = { 'وزارة': 'MOE Project', 'وزارة/بيتك': 'MOE / Baitak Project', 'تطوير': 'Tatweer Project' };
+  var PROJECT_EN = { 'وزارة': 'MOE Project', 'وزارة/بيتك': 'MOE / BETC Project', 'تطوير': 'Tatweer Project' };
   var DEFAULT_PROJECT = 'وزارة';
 
   var LEVELS = { '1': 'مبتدئ 1', '2': 'متمكن 2', '3': 'خبير 3' };
