@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>أداة تقييم الأداء للدبلوم المهني في التعليم - TEPD PAT</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="card hero">
+    <h1>أداة تقييم الأداء للدبلوم المهني في التعليم</h1>
+    <p>TEPD PAT Tool — Tatweer Project</p>
+    <span class="cohort-pill hidden" id="cohortPill"></span>
+  </div>
+
+  <!-- لا يوجد رمز دفعة في الرابط -->
+  <div class="card hidden" id="noCohort">
+    <h2>اختر رابط دفعتك</h2>
+    <p class="hint">لكل دفعة رابط خاص. استخدم الرابط الذي أرسله لك قائد دفعتك.</p>
+    <div id="cohortLinks"></div>
+  </div>
+
+  <div id="closedMsg" class="alert warn hidden">التعبئة مغلقة حالياً لهذه الدفعة. تواصل مع قائد الدفعة.</div>
+
+  <!-- التسجيل / الدخول -->
+  <div class="card hidden" id="authCard">
+    <div class="tabs"><button data-tab="reg" class="on">تسجيل أول مرة</button><button data-tab="login">لديّ حساب</button></div>
+    <div id="authErr" class="alert err hidden"></div>
+    <form id="regForm" autocomplete="on" novalidate>
+      <div class="grid">
+        <div class="full"><label class="f">اسم مدرس المعلمين <span class="req">*</span></label><input type="text" name="name" placeholder="الاسم كما يظهر في التقارير"></div>
+        <div><label class="f">الشعبة <span class="req">*</span></label><input type="text" name="section" placeholder="مثال: G12" class="ltr"><div class="hint">حرف G ثم رقم الشعبة.</div></div>
+        <div><label class="f">TE Initial <span class="req">*</span></label><input type="text" name="initial" placeholder="مثال: AH" class="ltr" maxlength="5"></div>
+        <div class="full"><label class="f">QRTA Email <span class="req">*</span></label><input type="email" name="email" placeholder="name@eqrta.edu.jo" class="ltr" autocomplete="email"></div>
+        <div><label class="f">اختر رمزاً من 4 أرقام <span class="req">*</span></label><input type="password" name="pin" inputmode="numeric" maxlength="4" class="ltr" autocomplete="new-password"><div class="hint">تحتاجه لتنزيل Excel شعبتك وللدخول من جهاز آخر.</div></div>
+        <div><label class="f">أعد كتابة الرمز <span class="req">*</span></label><input type="password" name="pin2" inputmode="numeric" maxlength="4" class="ltr" autocomplete="new-password"></div>
+      </div>
+      <button class="btn big" style="margin-top:14px">تسجيل والبدء</button>
+    </form>
+    <form id="loginForm" class="hidden" novalidate>
+      <div class="grid">
+        <div class="full"><label class="f">QRTA Email</label><input type="email" name="email" class="ltr" placeholder="name@eqrta.edu.jo" autocomplete="email"></div>
+        <div class="full"><label class="f">الرمز (4 أرقام)</label><input type="password" name="pin" inputmode="numeric" maxlength="4" class="ltr" autocomplete="current-password"></div>
+      </div>
+      <button class="btn big" style="margin-top:14px">دخول</button>
+      <p class="hint">نسيت الرمز؟ يستطيع قائد دفعتك إعادة تعيينه.</p>
+    </form>
+  </div>
+
+  <!-- بعد الدخول -->
+  <div id="app" class="hidden">
+    <div class="card">
+      <div class="profile">
+        <div><div class="who" id="pName"></div><div class="hint ltr" id="pEmail"></div></div>
+        <span class="chip" id="pSection"></span><span class="chip" id="pInitial"></span>
+        <span class="spacer"></span>
+        <button class="btn ghost small" id="btnExcel">⬇ Excel شعبتي</button>
+        <button class="btn light small" id="btnLogout">خروج</button>
+      </div>
+    </div>
+
+    <form id="patForm" novalidate>
+      <div class="card">
+        <h2 id="formTitle">بيانات المعلم الطالب</h2>
+        <div id="editNote" class="alert warn hidden"></div>
+        <div class="grid">
+          <div><label class="f">الرقم الوزاري / الأكاديمي للمعلم الطالب <span class="req">*</span></label><input type="text" name="ministerialNo" inputmode="numeric" placeholder="مثال: 227574" class="ltr"></div>
+          <div><label class="f">المعلم الطالب/ة <span class="req">*</span></label><input type="text" name="studentName" placeholder="الاسم الرباعي"></div>
+          <div><label class="f">الجنس <span class="req">*</span></label><select name="gender"></select></div>
+          <div><label class="f">المديرية <span class="req">*</span></label><select name="directorate"></select></div>
+          <div><label class="f">نوع المدرسة <span class="req">*</span></label><select name="schoolType"></select></div>
+          <div><label class="f">مسار الدبلوم <span class="req">*</span></label><select name="track"></select></div>
+          <div><label class="f">التاريخ <span class="req">*</span></label><input type="date" name="assessDate"></div>
+          <div><label class="f">مرحلة التقييم <span class="req">*</span></label><select name="stage"></select></div>
+          <div class="full"><label class="f">نوع النسخة <span class="req">*</span></label>
+            <div class="radios" data-block="version">
+              <label><input type="radio" name="version" value="PAT1"><span>النسخة الأولى — PAT1</span></label>
+              <label><input type="radio" name="version" value="Final PAT"><span>النسخة النهائية — Final PAT</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>معايير التقييم (1 – 11)</h2>
+        <div id="criteria"></div>
+      </div>
+
+      <div class="sticky-submit">
+        <button class="btn big" id="btnSubmit">حفظ وتنزيل PDF</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn light small" id="btnClear">تفريغ النموذج</button>
+        <span class="hint" id="draftNote"></span>
+      </div>
+    </form>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h2 style="border:0;margin:0;padding:0">طلابي</h2><span class="chip" id="countChip">0</span><span class="spacer"></span><button class="btn light small" id="btnRefresh">تحديث</button></div>
+      <div class="tablewrap" style="margin-top:10px"><table class="list"><thead><tr><th>الرقم الوزاري</th><th>المعلم الطالب</th><th>المرحلة</th><th>النسخة</th><th>آخر حفظ</th><th></th></tr></thead><tbody id="studentsBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <footer>Tatweer Project — TEPD PAT Tool</footer>
+</div>
+<script src="html2pdf.bundle.min.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script src="common.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>

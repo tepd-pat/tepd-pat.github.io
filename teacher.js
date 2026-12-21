@@ -1,0 +1,354 @@
+/* TEPD PAT — صفحة مدرس المعلمين */
+(function () {
+  'use strict';
+  var P = window.PAT, $ = P.$, $all = P.$all, esc = P.esc;
+  var cohort = P.cohortFromUrl();
+  var SKEY, DKEY, session = null, students = [], editingKey = null;
+
+  // ------------------------------------------------------------ البداية
+  if (!cohort) {
+    $('#noCohort').classList.remove('hidden');
+    $('#cohortLinks').innerHTML = P.COHORTS.map(function (c) {
+      return '<p><a href="?c=' + c.code + '">' + esc(c.name) + '</a></p>';
+    }).join('');
+    return;
+  }
+  SKEY = 'pat.session.' + cohort.code;
+  DKEY = 'pat.draft.' + cohort.code;
+  document.title = cohort.name + ' — TEPD PAT';
+  $('#cohortPill').textContent = cohort.name;
+  $('#cohortPill').classList.remove('hidden');
+
+  buildForm();
+  try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { session = null; }
+  if (session && session.token) showApp(); else showAuth();
+
+  // حالة الدفعة (مفتوحة/مغلقة) — لا تعطّل الصفحة إن فشلت
+  P.post({ action: 'cohort', cohort: cohort.code }, { tries: 2 }).then(function (r) {
+    if (r.ok && !r.cohort.open) $('#closedMsg').classList.remove('hidden');
+    if (!r.ok && r.code === 'NO_COHORT') { $('#authCard').classList.add('hidden'); $('#app').classList.add('hidden'); P.toast(r.message, 'err', 10000); }
+  });
+
+  // ------------------------------------------------------------ التسجيل والدخول
+  function showAuth() {
+    $('#authCard').classList.remove('hidden');
+    $('#app').classList.add('hidden');
+  }
+  $all('#authCard .tabs button').forEach(function (b) {
+    b.onclick = function () {
+      $all('#authCard .tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('#regForm').classList.toggle('hidden', b.dataset.tab !== 'reg');
+      $('#loginForm').classList.toggle('hidden', b.dataset.tab !== 'login');
+      $('#authErr').classList.add('hidden');
+    };
+  });
+  function authError(msg, field, form) {
+    var e = $('#authErr'); e.textContent = msg; e.classList.remove('hidden');
+    $all('.invalid', form).forEach(function (x) { x.classList.remove('invalid'); });
+    if (field && form.elements[field]) { form.elements[field].classList.add('invalid'); form.elements[field].focus(); }
+  }
+
+  $('#regForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    var f = ev.target, v = function (n) { return P.digits(f.elements[n].value).trim(); };
+    if (v('name').length < 3) return authError('اكتب اسمك.', 'name', f);
+    var sec = P.normSection(v('section'));
+    if (!sec) return authError('الشعبة بصيغة G ثم رقم، مثل G12.', 'section', f);
+    if (!/^[A-Za-z]{1,5}$/.test(v('initial').replace(/\s/g, ''))) return authError('TE Initial: أحرف إنجليزية فقط، مثل AH.', 'initial', f);
+    if (!/^[^@\s]+@eqrta\.edu\.jo$/i.test(v('email').replace(/\s/g, ''))) return authError('أدخل بريد QRTA ينتهي بـ @eqrta.edu.jo', 'email', f);
+    if (!/^\d{4}$/.test(v('pin'))) return authError('الرمز 4 أرقام.', 'pin', f);
+    if (v('pin') !== v('pin2')) return authError('الرمزان غير متطابقين.', 'pin2', f);
+    var body = { action: 'register', cohort: cohort.code, name: v('name'), section: sec, initial: v('initial'), email: v('email'), pin: v('pin') };
+    doRegister(body, f);
+  };
+  function doRegister(body, f) {
+    P.busy(true, 'جارٍ التسجيل…');
+    P.post(body).then(function (r) {
+      P.busy(false);
+      if (r.code === 'SECTION_TAKEN') {
+        if (confirmBox(r.message + '\nهل أنت متأكد أن هذه شعبتك وتريد المتابعة؟')) { body.force = true; return doRegister(body, f); }
+        return authError(r.message, 'section', f);
+      }
+      if (!r.ok) return authError(r.message, r.field, f);
+      startSession(r.profile, r.token, []);
+      P.toast('تم التسجيل. أهلاً ' + r.profile.name, 'ok');
+    });
+  }
+  // نافذة تأكيد بسيطة غير حاجبة للمتصفح
+  function confirmBox(msg) { return window.confirm(msg); }
+
+  $('#loginForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    var f = ev.target;
+    var email = f.elements.email.value.replace(/\s/g, ''), pin = P.digits(f.elements.pin.value).trim();
+    if (!email) return authError('أدخل بريدك.', 'email', f);
+    if (!/^\d{4}$/.test(pin)) return authError('الرمز 4 أرقام.', 'pin', f);
+    P.busy(true, 'جارٍ الدخول…');
+    P.post({ action: 'login', cohort: cohort.code, email: email, pin: pin }).then(function (r) {
+      P.busy(false);
+      if (!r.ok) return authError(r.message, r.field === 'email' ? 'email' : 'pin', f);
+      startSession(r.profile, r.token, r.students);
+    });
+  };
+
+  function startSession(profile, token, list) {
+    session = { email: profile.email, token: token, profile: profile };
+    localStorage.setItem(SKEY, JSON.stringify(session));
+    students = list || [];
+    showApp(true);
+  }
+
+  $('#btnLogout').onclick = function () {
+    if (!confirmBox('الخروج من هذا الجهاز؟ (بياناتك المحفوظة لا تتأثر)')) return;
+    localStorage.removeItem(SKEY); session = null; location.reload();
+  };
+
+  function showApp(skipFetch) {
+    $('#authCard').classList.add('hidden');
+    $('#app').classList.remove('hidden');
+    var p = session.profile;
+    $('#pName').textContent = p.name; $('#pEmail').textContent = p.email;
+    $('#pSection').textContent = 'الشعبة ' + p.section; $('#pInitial').textContent = p.initial;
+    restoreDraft();
+    if (skipFetch) renderStudents(); else refreshStudents();
+  }
+
+  function sessionExpired(r) {
+    if (r && (r.code === 'SESSION' || r.code === 'NOT_REGISTERED')) {
+      P.toast(r.message, 'err', 8000);
+      localStorage.removeItem(SKEY); session = null;
+      setTimeout(function () { location.reload(); }, 2500);
+      return true;
+    }
+    return false;
+  }
+
+  // ------------------------------------------------------------ بناء النموذج
+  function fillSelect(sel, list) {
+    sel.innerHTML = '<option value="">اختر…</option>' + list.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+  }
+  function buildForm() {
+    var f = $('#patForm');
+    fillSelect(f.elements.gender, P.LISTS.genders);
+    fillSelect(f.elements.directorate, P.LISTS.directorates);
+    fillSelect(f.elements.schoolType, P.LISTS.schoolTypes);
+    fillSelect(f.elements.track, P.LISTS.tracks);
+    fillSelect(f.elements.stage, P.LISTS.stages);
+    f.elements.assessDate.value = P.todayIso();
+    var h = '';
+    P.CRITERIA.forEach(function (c, idx) {
+      var i = idx + 1;
+      h += '<div class="crit" id="crit' + i + '"><div class="crit-head"><span class="crit-num">المعيار ' + i + '</span><span class="crit-title">' + esc(c[0]) + '</span></div>' +
+        '<div class="crit-desc">' + esc(c[1]) + '</div>' +
+        '<div class="scale" data-block="c' + i + '">' +
+        ['1', '2', '3'].map(function (l) { return '<label><input type="radio" name="c' + i + '" value="' + l + '"><span>' + P.LEVELS[l] + '</span></label>'; }).join('') +
+        '</div><div class="ev-title">دليل المعيار ' + i + ' <span style="color:var(--err)">*</span></div><div class="ev" data-block="e' + i + '">' +
+        P.EVIDENCE.map(function (e, k) { return '<label><input type="checkbox" name="e' + i + '" value="' + (k + 1) + '"><span>' + esc(e) + '</span></label>'; }).join('') +
+        '</div></div>';
+      var k = P.COMMENT_AFTER[i];
+      if (k) {
+        h += '<div class="comments"><p>اكتب نقطتي قوة ومجالًا واحدًا للتطوير (' + P.COMMENT_RANGE[k] + ')</p><div class="grid">' +
+          '<div><label class="f">نقاط القوة <span class="req">*</span></label><textarea name="str' + k + '" placeholder="اكتب نقطتي قوة..."></textarea></div>' +
+          '<div><label class="f">نقطة التطوير <span class="req">*</span></label><textarea name="dev' + k + '" placeholder="اكتب مجالًا للتطوير..."></textarea></div></div></div>';
+      }
+    });
+    $('#criteria').innerHTML = h;
+    f.addEventListener('input', onFormChange);
+    f.addEventListener('change', onFormChange);
+  }
+
+  function readForm() {
+    var f = $('#patForm'), d = {};
+    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage'].forEach(function (n) {
+      d[n] = P.digits(f.elements[n].value).trim();
+    });
+    d.ministerialNo = d.ministerialNo.replace(/\s+/g, '');
+    d.studentName = f.elements.studentName.value.replace(/\s+/g, ' ').trim();
+    var ver = $('input[name=version]:checked', f); d.version = ver ? ver.value : '';
+    for (var i = 1; i <= 11; i++) {
+      var c = $('input[name=c' + i + ']:checked', f); d['c' + i] = c ? c.value : '';
+      d['e' + i] = $all('input[name=e' + i + ']:checked', f).map(function (x) { return x.value; });
+    }
+    [1, 2, 3].forEach(function (k) { d['str' + k] = f.elements['str' + k].value.trim(); d['dev' + k] = f.elements['dev' + k].value.trim(); });
+    return d;
+  }
+  function writeForm(d) {
+    var f = $('#patForm');
+    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage'].forEach(function (n) {
+      if (d[n] != null) f.elements[n].value = d[n];
+    });
+    $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === d.version; });
+    for (var i = 1; i <= 11; i++) {
+      $all('input[name=c' + i + ']', f).forEach(function (x) { x.checked = x.value === String(d['c' + i] || ''); });
+      var ev = Array.isArray(d['e' + i]) ? d['e' + i] : String(d['e' + i] || '').split(',');
+      $all('input[name=e' + i + ']', f).forEach(function (x) { x.checked = ev.indexOf(x.value) >= 0; });
+    }
+    [1, 2, 3].forEach(function (k) { f.elements['str' + k].value = d['str' + k] || ''; f.elements['dev' + k].value = d['dev' + k] || ''; });
+  }
+
+  // ------------------------------------------------------------ التحقق
+  var LABELS = { ministerialNo: 'الرقم الوزاري', studentName: 'اسم المعلم الطالب', gender: 'الجنس', directorate: 'المديرية', schoolType: 'نوع المدرسة', track: 'مسار الدبلوم', assessDate: 'التاريخ', stage: 'مرحلة التقييم', version: 'نوع النسخة' };
+  function validate(d) {
+    if (!/^\d{3,15}$/.test(d.ministerialNo)) return ['ministerialNo', 'الرقم الوزاري أرقام فقط.'];
+    if (d.studentName.split(' ').length < 2) return ['studentName', 'اكتب اسم المعلم الطالب كاملاً.'];
+    var order = ['gender', 'directorate', 'schoolType', 'track', 'assessDate', 'stage', 'version'];
+    for (var j = 0; j < order.length; j++) if (!d[order[j]]) return [order[j], 'اختر ' + LABELS[order[j]] + '.'];
+    for (var i = 1; i <= 11; i++) {
+      if (!d['c' + i]) return ['c' + i, 'اختر تقدير المعيار ' + i + '.'];
+      if (!d['e' + i].length) return ['e' + i, 'اختر دليلاً واحداً على الأقل للمعيار ' + i + '.'];
+      var k = P.COMMENT_AFTER[i];
+      if (k && !d['str' + k]) return ['str' + k, 'اكتب نقاط القوة (' + P.COMMENT_RANGE[k] + ').'];
+      if (k && !d['dev' + k]) return ['dev' + k, 'اكتب نقطة التطوير (' + P.COMMENT_RANGE[k] + ').'];
+    }
+    return null;
+  }
+  function markInvalid(field, msg) {
+    clearInvalid();
+    var f = $('#patForm');
+    var el = f.elements[field] && f.elements[field].nodeName ? f.elements[field] : null;
+    var target = el || $('[data-block="' + field + '"]', f);
+    if (!target) { P.toast(msg, 'err'); return; }
+    target.classList.add(el ? 'invalid' : 'block-invalid');
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (el) setTimeout(function () { el.focus({ preventScroll: true }); }, 350);
+    P.toast(msg, 'err');
+  }
+  function clearInvalid() {
+    $all('#patForm .invalid').forEach(function (x) { x.classList.remove('invalid'); });
+    $all('#patForm .block-invalid').forEach(function (x) { x.classList.remove('block-invalid'); });
+  }
+
+  // ------------------------------------------------------------ المسودة
+  var draftTimer;
+  function onFormChange(e) {
+    if (e && e.target) { e.target.classList.remove('invalid'); var b = e.target.closest('.block-invalid'); if (b) b.classList.remove('block-invalid'); }
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      try { localStorage.setItem(DKEY, JSON.stringify({ data: readForm(), editingKey: editingKey, at: Date.now() })); $('#draftNote').textContent = 'مسودة محفوظة على هذا الجهاز'; } catch (err) {}
+    }, 500);
+  }
+  function restoreDraft() {
+    try {
+      var dr = JSON.parse(localStorage.getItem(DKEY) || 'null');
+      if (dr && dr.data) { writeForm(dr.data); setEditing(dr.editingKey || null, dr.data); $('#draftNote').textContent = 'تمت استعادة مسودتك غير المرسلة'; }
+    } catch (e) {}
+  }
+  function resetForm(keepContext) {
+    var f = $('#patForm'), prev = readForm();
+    f.reset();
+    f.elements.assessDate.value = keepContext ? prev.assessDate : P.todayIso();
+    if (keepContext) { f.elements.stage.value = prev.stage; $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === prev.version; }); }
+    setEditing(null);
+    localStorage.removeItem(DKEY);
+    $('#draftNote').textContent = '';
+    clearInvalid();
+  }
+  function setEditing(key, d) {
+    editingKey = key;
+    var n = $('#editNote');
+    if (key && d) { n.textContent = 'تعديل نموذج محفوظ: ' + d.studentName + ' (' + d.ministerialNo + ') — الحفظ يستبدل النسخة السابقة.'; n.classList.remove('hidden'); $('#formTitle').textContent = 'تعديل بيانات المعلم الطالب'; }
+    else { n.classList.add('hidden'); $('#formTitle').textContent = 'بيانات المعلم الطالب'; }
+  }
+  $('#btnClear').onclick = function () { if (confirmBox('تفريغ كل حقول النموذج؟')) resetForm(false); };
+
+  // ------------------------------------------------------------ الحفظ
+  var sending = false;
+  $('#patForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    if (sending) return;
+    var d = readForm();
+    var bad = validate(d);
+    if (bad) return markInvalid(bad[0], bad[1]);
+    var dup = students.filter(function (s) { return s.ministerialNo === d.ministerialNo && s.stage === d.stage && s.version === d.version; })[0];
+    if (dup && !editingKey && !confirmBox('يوجد نموذج محفوظ لهذا الرقم الوزاري بنفس المرحلة والنسخة (' + dup.studentName + ').\nالحفظ سيستبدل النموذج السابق. متابعة؟')) return;
+    sending = true; $('#btnSubmit').disabled = true;
+    P.busy(true, 'جارٍ الحفظ…');
+    P.post({ action: 'submit', cohort: cohort.code, email: session.email, token: session.token, data: d }).then(function (r) {
+      if (!r.ok) {
+        P.busy(false); sending = false; $('#btnSubmit').disabled = false;
+        if (sessionExpired(r)) return;
+        if (r.field) return markInvalid(r.field, r.message);
+        return P.toast(r.message + ' (مسودتك محفوظة على هذا الجهاز)', 'err', 8000);
+      }
+      upsertStudent(r.record);
+      P.busy(true, 'جارٍ إنشاء PDF…');
+      return P.downloadPdf(r.record, cohort.name).then(function () {
+        P.busy(false);
+        P.toast((r.replaced ? 'تم تحديث النموذج' : 'تم الحفظ') + ' وتنزيل PDF ✓', 'ok');
+      }, function () {
+        P.busy(false);
+        P.toast('تم الحفظ ✓ لكن تعذّر إنشاء PDF. نزّله من قائمة «طلابي».', 'err', 8000);
+      }).then(function () {
+        sending = false; $('#btnSubmit').disabled = false;
+        resetForm(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  };
+
+  // ------------------------------------------------------------ قائمة طلابي
+  function upsertStudent(rec) {
+    students = students.filter(function (s) { return s.key !== rec.key; });
+    students.unshift({ key: rec.key, ministerialNo: rec.ministerialNo, studentName: rec.studentName, stage: rec.stage, version: rec.version, updatedAt: rec.updatedAt, revision: rec.revision });
+    renderStudents();
+  }
+  function refreshStudents() {
+    $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr>';
+    P.post({ action: 'myStudents', cohort: cohort.code, email: session.email, token: session.token }).then(function (r) {
+      if (!r.ok) { if (sessionExpired(r)) return; $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">' + esc(r.message) + '</td></tr>'; return; }
+      students = r.students || [];
+      if (r.profile) { session.profile = r.profile; localStorage.setItem(SKEY, JSON.stringify(session)); }
+      renderStudents();
+    });
+  }
+  $('#btnRefresh').onclick = refreshStudents;
+  function renderStudents() {
+    $('#countChip').textContent = students.length;
+    if (!students.length) { $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">لم تحفظ أي نموذج بعد.</td></tr>'; return; }
+    $('#studentsBody').innerHTML = students.map(function (s) {
+      return '<tr><td class="ltr">' + esc(s.ministerialNo) + '</td><td>' + esc(s.studentName) + '</td><td>' + esc(s.stage) + '</td><td>' + esc(s.version) + '</td><td class="hint">' + esc(String(s.updatedAt).replace('T', ' ').slice(0, 16)) + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn ghost small" data-pdf="' + esc(s.key) + '">PDF</button> <button class="btn light small" data-edit="' + esc(s.key) + '">تعديل</button></td></tr>';
+    }).join('');
+  }
+  $('#studentsBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var key = b.dataset.pdf || b.dataset.edit;
+    P.busy(true, 'جارٍ جلب النموذج…');
+    P.post({ action: 'getSubmission', cohort: cohort.code, email: session.email, token: session.token, key: key }).then(function (r) {
+      if (!r.ok) { P.busy(false); if (!sessionExpired(r)) P.toast(r.message, 'err'); return; }
+      if (b.dataset.pdf) {
+        P.busy(true, 'جارٍ إنشاء PDF…');
+        P.downloadPdf(r.record, cohort.name).then(function () { P.busy(false); }, function () { P.busy(false); P.toast('تعذّر إنشاء PDF.', 'err'); });
+      } else {
+        P.busy(false);
+        writeForm(r.record); setEditing(key, r.record); onFormChange();
+        $('#patForm').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  // ------------------------------------------------------------ Excel الشعبة
+  $('#btnExcel').onclick = function () {
+    P.askPin('تنزيل Excel شعبتي', 'أدخل رمزك المكوّن من 4 أرقام', 4).then(function (pin) {
+      if (!pin) return;
+      P.busy(true, 'جارٍ تجهيز ملف Excel…');
+      P.post({ action: 'exportSection', cohort: cohort.code, email: session.email, pin: pin }).then(function (r) {
+        P.busy(false);
+        if (!r.ok) return P.toast(r.message, 'err');
+        var recs = r.rows.map(function (row) { return P.rowToRecord(r.fields, row); })
+          .sort(function (a, b) { return a.studentName.localeCompare(b.studentName, 'ar'); });
+        var name = r.profile.name + ' - ' + r.profile.section;
+        P.downloadWorkbook(name, [
+          { name: 'كل النماذج', rows: recs.map(P.excelRow), note: 'لا توجد نماذج محفوظة بعد' }
+        ].concat(P.LISTS.stages.reduce(function (acc, st) {
+          P.LISTS.versions.forEach(function (v) {
+            var sub = recs.filter(function (x) { return x.stage === st && x.version === v; });
+            if (sub.length) acc.push({ name: st + ' - ' + v, rows: sub.map(P.excelRow) });
+          });
+          return acc;
+        }, [])));
+        P.toast('تم تنزيل ملف Excel (' + recs.length + ' نموذجاً)', 'ok');
+      });
+    });
+  };
+})();

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة قائد الدفعة — TEPD PAT</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap" style="max-width:1100px">
+  <div class="card hero">
+    <h1>لوحة قائد الدفعة</h1>
+    <p>أداة تقييم الأداء للدبلوم المهني في التعليم — TEPD PAT</p>
+    <span class="cohort-pill hidden" id="cohortPill"></span>
+  </div>
+
+  <div class="card hidden" id="noCohort"><h2>رابط غير صحيح</h2><p>افتح لوحة دفعتك من الرابط الخاص بها.</p></div>
+
+  <div class="card hidden" id="loginCard">
+    <h2>الدخول</h2>
+    <div id="loginErr" class="alert err hidden"></div>
+    <form id="loginForm" class="row"><input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="رمز قائد الدفعة" class="ltr" style="max-width:220px"><button class="btn">دخول</button></form>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="card">
+      <div class="row"><h2 style="border:0;margin:0;padding:0">ملخص الدفعة</h2><span class="spacer"></span>
+        <button class="btn" id="btnExcel">⬇ Excel الدفعة</button><button class="btn light" id="btnReload">تحديث</button><button class="btn light" id="btnOut">خروج</button></div>
+      <div class="stats" style="margin-top:12px" id="stats"></div>
+      <div class="hint" style="margin-top:10px">رابط المدرسين: <span class="ltr" id="teLink"></span> <button class="btn ghost small" id="btnCopy">نسخ</button></div>
+    </div>
+    <div id="conflicts"></div>
+    <div class="card">
+      <h2>مدرسو المعلمين المسجلون</h2>
+      <div class="tablewrap"><table class="list"><thead><tr><th>#</th><th>الشعبة</th><th>الاسم</th><th>البريد</th><th>المعلمون الطلبة</th><th id="svHead">النماذج</th><th>آخر دخول</th></tr></thead><tbody id="teBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>إعادة تعيين رمز مدرس</h2>
+      <form id="resetForm" class="grid">
+        <div><label class="f">بريد المدرس</label><input type="email" name="email" class="ltr" placeholder="name@eqrta.edu.jo"></div>
+        <div><label class="f">الرمز الجديد (4 أرقام)</label><input type="text" name="newPin" inputmode="numeric" maxlength="4" class="ltr"></div>
+        <div class="full"><button class="btn">تعيين الرمز</button> <span class="hint">أبلغ المدرس بالرمز الجديد؛ سيحتاج للدخول من جديد على أجهزته.</span></div>
+      </form>
+    </div>
+  </div>
+  <footer>Tatweer Project — TEPD PAT Tool</footer>
+</div>
+<script src="xlsx.full.min.js"></script>
+<script src="common.js"></script>
+<script src="leader.js"></script>
+</body>
+</html>

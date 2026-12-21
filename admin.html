@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة المدير — TEPD PAT</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap" style="max-width:1100px">
+  <div class="card hero">
+    <h1>لوحة مدير الدبلوم</h1>
+    <p>أداة تقييم الأداء للدبلوم المهني في التعليم — الدفعات الست</p>
+  </div>
+
+  <div class="card hidden" id="loginCard">
+    <h2>الدخول</h2>
+    <div id="loginErr" class="alert err hidden"></div>
+    <form id="loginForm" class="row"><input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="رمز المدير (6 أرقام)" class="ltr" style="max-width:220px"><button class="btn">دخول</button></form>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="card">
+      <div class="row"><h2 style="border:0;margin:0;padding:0">كل الدفعات</h2><span class="spacer"></span>
+        <button class="btn" id="btnAll">⬇ Excel كل الدفعات</button><button class="btn light" id="btnReload">تحديث</button><button class="btn light" id="btnOut">خروج</button></div>
+      <div class="stats" style="margin-top:12px" id="stats"></div>
+    </div>
+    <div class="card">
+      <div class="tablewrap"><table class="list"><thead><tr><th>الدفعة</th><th>المدرسون</th><th>المعلمون الطلبة</th><th>النماذج</th><th>شعب متعارضة</th><th>التعبئة</th><th>الروابط</th><th></th></tr></thead><tbody id="cBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>تغيير رمز قائد دفعة</h2>
+      <form id="leaderPinForm" class="grid">
+        <div><label class="f">الدفعة</label><select name="cohort"></select></div>
+        <div><label class="f">الرمز الجديد (4 أرقام)</label><input type="text" name="newPin" inputmode="numeric" maxlength="4" class="ltr"></div>
+        <div class="full"><button class="btn">تعيين</button></div>
+      </form>
+    </div>
+  </div>
+  <footer>Tatweer Project — TEPD PAT Tool</footer>
+</div>
+<script src="xlsx.full.min.js"></script>
+<script src="common.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

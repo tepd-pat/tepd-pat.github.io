@@ -1,0 +1,75 @@
+/* TEPD PAT — لوحة قائد الدفعة */
+(function () {
+  'use strict';
+  var P = window.PAT, $ = P.$, esc = P.esc;
+  var cohort = P.cohortFromUrl();
+  if (!cohort) { $('#noCohort').classList.remove('hidden'); return; }
+  var PKEY = 'pat.leader.' + cohort.code, pin = sessionStorage.getItem(PKEY);
+  $('#cohortPill').textContent = cohort.name; $('#cohortPill').classList.remove('hidden');
+  document.title = 'لوحة ' + cohort.name;
+  var teLink = location.href.replace(/leader\.html.*$/, '') + '?c=' + cohort.code;
+  $('#teLink').textContent = teLink;
+  $('#btnCopy').onclick = function () { navigator.clipboard.writeText(teLink).then(function () { P.toast('تم نسخ الرابط', 'ok'); }); };
+
+  if (pin) load(); else $('#loginCard').classList.remove('hidden');
+
+  $('#loginForm').onsubmit = function (e) {
+    e.preventDefault(); pin = P.digits(e.target.elements.pin.value).trim(); if (pin) load();
+  };
+  $('#btnOut').onclick = function () { sessionStorage.removeItem(PKEY); location.reload(); };
+  $('#btnReload').onclick = load;
+
+  function load() {
+    P.busy(true, 'جارٍ التحميل…');
+    P.post({ action: 'leaderSummary', cohort: cohort.code, pin: pin }).then(function (r) {
+      P.busy(false);
+      if (!r.ok) {
+        sessionStorage.removeItem(PKEY);
+        $('#dash').classList.add('hidden'); $('#loginCard').classList.remove('hidden');
+        var e = $('#loginErr'); e.textContent = r.message; e.classList.remove('hidden'); return;
+      }
+      sessionStorage.setItem(PKEY, pin);
+      $('#loginCard').classList.add('hidden'); $('#dash').classList.remove('hidden');
+      render(r);
+    });
+  }
+
+  function render(r) {
+    var t = r.totals, sv = Object.keys(t.byStageVersion).sort();
+    $('#stats').innerHTML = stat(r.teachers.length, 'مدرس معلمين مسجّل') + stat(t.students, 'معلماً طالباً') + stat(t.submissions, 'نموذجاً محفوظاً') +
+      sv.map(function (k) { return stat(t.byStageVersion[k], k); }).join('') +
+      (r.cohort.open ? '' : stat('مغلقة', 'حالة التعبئة'));
+    $('#conflicts').innerHTML = r.conflicts.length ? '<div class="alert warn"><b>شعب مسجّلة لأكثر من مدرس:</b><br>' +
+      r.conflicts.map(function (c) { return esc(c.section) + ': ' + c.teachers.map(esc).join(' ، '); }).join('<br>') + '</div>' : '';
+    var cols = P.LISTS.stages.reduce(function (a, s) { P.LISTS.versions.forEach(function (v) { a.push(s + ' — ' + v); }); return a; }, []);
+    $('#svHead').textContent = 'النماذج (' + cols.map(function (c) { return c.replace('التقييم ', 'ت').replace('Final PAT', 'Final'); }).join(' | ') + ')';
+    $('#teBody').innerHTML = r.teachers.length ? r.teachers.map(function (te, i) {
+      return '<tr><td>' + (i + 1) + '</td><td><span class="chip">' + esc(te.section) + '</span></td><td>' + esc(te.name) + '</td><td class="ltr hint">' + esc(te.email) + '</td><td><b>' + te.studentsCount + '</b></td><td>' +
+        cols.map(function (c) { return te.counts[c] || 0; }).join(' | ') + '</td><td class="hint">' + esc(String(te.lastSeen || '').replace('T', ' ').slice(0, 16)) + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">لم يسجّل أي مدرس بعد. أرسل لهم رابط الدفعة.</td></tr>';
+  }
+  function stat(n, l) { return '<div class="stat"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></div>'; }
+
+  $('#btnExcel').onclick = function () {
+    P.busy(true, 'جارٍ تجهيز Excel الدفعة…');
+    P.post({ action: 'leaderExport', cohort: cohort.code, pin: pin }).then(function (r) {
+      P.busy(false);
+      if (!r.ok) return P.toast(r.message, 'err');
+      P.downloadWorkbook(cohort.name + ' - PAT', P.cohortSheets(r));
+      P.toast('تم تنزيل Excel الدفعة', 'ok');
+    });
+  };
+
+
+  $('#resetForm').onsubmit = function (e) {
+    e.preventDefault();
+    var f = e.target, newPin = P.digits(f.elements.newPin.value).trim();
+    if (!/^\d{4}$/.test(newPin)) return P.toast('الرمز 4 أرقام.', 'err');
+    P.busy(true);
+    P.post({ action: 'leaderResetPin', cohort: cohort.code, pin: pin, email: f.elements.email.value, newPin: newPin }).then(function (r) {
+      P.busy(false);
+      if (!r.ok) return P.toast(r.message, 'err');
+      P.toast('تم تعيين الرمز الجديد ✓', 'ok'); f.reset();
+    });
+  };
+})();
