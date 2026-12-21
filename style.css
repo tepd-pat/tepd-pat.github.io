@@ -95,3 +95,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 2
 .sticky-submit { position: sticky; bottom: 8px; z-index: 5; }
 .ltr { direction: ltr; text-align: left; }
 
+
+/* لوحة القائد على الهاتف */
+tr.zero td { background: #fff4f4; }
+@media (max-width: 640px) { .c-mail, .c-sv, .c-n { display: none; } table.list td, table.list th { padding: 9px 5px; } }
