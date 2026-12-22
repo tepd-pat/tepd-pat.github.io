@@ -251,6 +251,17 @@
     $('#draftNote').textContent = '';
     clearInvalid();
   }
+  // بعد حفظ طالب جديد: تُفرَّغ بياناته الشخصية فقط وتبقى المعايير للطالب التالي
+  var PERSONAL = ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'schoolName', 'track'];
+  function nextStudent() {
+    var f = $('#patForm');
+    PERSONAL.forEach(function (n) { f.elements[n].value = ''; });
+    clearInvalid();
+    clearTimeout(draftTimer);
+    $('#draftNote').textContent = '';
+    // تبقى المعايير بعد إعادة تحميل الصفحة أيضاً
+    try { localStorage.setItem(DKEY, JSON.stringify({ data: readForm(), editingKey: null, at: Date.now() })); } catch (e) {}
+  }
   function setEditing(key, d) {
     editingKey = key;
     var n = $('#editNote');
@@ -289,7 +300,7 @@
         P.toast('تم الحفظ ✓ لكن تعذّر إنشاء PDF. نزّله من قائمة «طلابي».', 'err', 8000);
       }).then(function () {
         sending = false; $('#btnSubmit').disabled = false;
-        resetForm(true);
+        if (editingKey) resetForm(true); else nextStudent();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
