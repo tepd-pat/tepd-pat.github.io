@@ -156,6 +156,7 @@
       'الجنس': rec.gender,
       'المديرية': rec.directorate,
       'نوع المدرسة': rec.schoolType,
+      'اسم المدرسة': rec.schoolName || '',
       'مسار الدبلوم': rec.track,
       'التاريخ': rec.assessDate,
       'مرحلة التقييم': rec.stage,
@@ -244,7 +245,9 @@
     h += row('الرقم الوزاري / الأكاديمي للمعلم الطالب', rec.ministerialNo, { enV: true });
     h += row('المعلم الطالب/ ة', rec.studentName);
     h += row('الجنس', [rec.gender], { chips: true });
-    h += row('نوع المدرسة', [rec.schoolType], { chips: true });
+    // النوع والاسم في سطر واحد حتى لا يزيد عدد صفحات PDF
+    h += rec.schoolName ? row('نوع المدرسة / اسم المدرسة', [rec.schoolType, rec.schoolName], { chips: true })
+      : row('نوع المدرسة', [rec.schoolType], { chips: true });
     h += row('مسار الدبلوم', [rec.track], { chips: true });
     h += row('التاريخ', isoToEnDate(rec.assessDate), { enV: true });
     h += row('مرحلة التقييم', [rec.stage], { chips: true });
