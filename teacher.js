@@ -4,6 +4,7 @@
   var P = window.PAT, $ = P.$, $all = P.$all, esc = P.esc;
   var cohort = P.cohortFromUrl();
   var SKEY, DKEY, session = null, students = [], editingKey = null;
+  var listSeq = 0; // يتجاهل ردود التحميل القديمة إن وصلت بعد حفظ أو تحديث أحدث
 
   // ------------------------------------------------------------ البداية
   if (!cohort) {
@@ -291,6 +292,7 @@
       }
       try { localStorage.setItem('pat.project', d.project); } catch (e) {}
       upsertStudent(r.record);
+      refreshStudents(true);
       P.busy(true, 'جارٍ إنشاء PDF…');
       return P.downloadPdf(r.record, cohort.name).then(function () {
         P.busy(false);
@@ -308,20 +310,24 @@
 
   // ------------------------------------------------------------ قائمة طلابي
   function upsertStudent(rec) {
+    listSeq++;
     students = students.filter(function (s) { return s.key !== rec.key; });
     students.unshift({ key: rec.key, ministerialNo: rec.ministerialNo, studentName: rec.studentName, stage: rec.stage, version: rec.version, updatedAt: rec.updatedAt, revision: rec.revision });
     renderStudents();
   }
-  function refreshStudents() {
-    $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr>';
+  // quiet: تحديث تلقائي بعد الحفظ، لا يخفي القائمة الحالية ولا يستبدلها برسالة إن فشل
+  function refreshStudents(quiet) {
+    var seq = ++listSeq;
+    if (!quiet) $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr>';
     P.post({ action: 'myStudents', cohort: cohort.code, email: session.email, token: session.token }).then(function (r) {
+      if (seq !== listSeq || (quiet && !r.ok)) return;
       if (!r.ok) { if (sessionExpired(r)) return; $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">' + esc(r.message) + '</td></tr>'; return; }
       students = r.students || [];
       if (r.profile) { session.profile = r.profile; localStorage.setItem(SKEY, JSON.stringify(session)); }
       renderStudents();
     });
   }
-  $('#btnRefresh').onclick = refreshStudents;
+  $('#btnRefresh').onclick = function () { refreshStudents(); };
   function renderStudents() {
     $('#countChip').textContent = students.length;
     if (!students.length) { $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">لم تحفظ أي نموذج بعد.</td></tr>'; return; }
