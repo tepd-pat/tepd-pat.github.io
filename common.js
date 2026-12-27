@@ -272,10 +272,16 @@
     var recs = r.rows.map(function (row) { return rowToRecord(r.fields, row); });
     var byTe = {};
     recs.forEach(function (x) { (byTe[x.teEmail] = byTe[x.teEmail] || []).push(x); });
-    var teachers = r.teachers.slice().sort(function (a, b) { return num(a.section) - num(b.section); });
+    // نماذج حُذف صف مدرسها من الملف يدوياً: لا تسقط من Excel
+    var known = {}; r.teachers.forEach(function (te) { known[te.email] = 1; });
+    var orphans = Object.keys(byTe).filter(function (e) { return !known[e]; }).map(function (e) {
+      var x = byTe[e][0]; return { email: e, name: x.teName, initial: x.teInitial, section: x.section, missing: true };
+    });
+    var status = function (te) { return te.removedAt ? 'محذوف' : te.missing ? 'غير مسجّل' : 'مسجّل'; };
+    var teachers = r.teachers.concat(orphans).sort(function (a, b) { return num(a.section) - num(b.section); });
     var summary = teachers.map(function (te) {
       var list = byTe[te.email] || [];
-      var o = { 'الشعبة': te.section, 'مدرس المعلمين': te.name, 'QRTA Email': te.email, 'TE Initial': te.initial,
+      var o = { 'الشعبة': te.section, 'مدرس المعلمين': te.name, 'QRTA Email': te.email, 'TE Initial': te.initial, 'الحالة': status(te),
         'عدد المعلمين الطلبة': uniq(list), 'عدد النماذج': list.length };
       LISTS.stages.forEach(function (s) { LISTS.versions.forEach(function (v) {
         o[s + ' — ' + v] = list.filter(function (x) { return x.stage === s && x.version === v; }).length;
@@ -287,7 +293,8 @@
     var sheets = [{ name: 'الملخص', rows: summary, note: 'لا يوجد مدرسون مسجلون' }, { name: 'كل النماذج', rows: all.map(excelRow), note: 'لا توجد نماذج' }];
     teachers.forEach(function (te) {
       var list = sortRecs(byTe[te.email] || []);
-      sheets.push({ name: te.section + ' - ' + te.name, rows: list.map(excelRow), note: 'لا توجد نماذج لهذا المدرس بعد' });
+      var st = te.removedAt || te.missing ? status(te) + ' ' : '';
+      sheets.push({ name: st + te.section + ' - ' + te.name, rows: list.map(excelRow), note: 'لا توجد نماذج لهذا المدرس بعد' });
     });
     return sheets;
   }

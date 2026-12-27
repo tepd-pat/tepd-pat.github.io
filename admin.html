@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>لوحة المدير — TEPD PAT</title>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="top"><div class="in"><div class="logo" data-logo></div><div class="tool"><b class="ltr">TEPD PAT Tool</b><span>الدبلوم المهني في التعليم</span></div></div></header>
@@ -33,6 +33,11 @@
     <div class="card">
       <div class="tablewrap"><table class="list"><thead><tr><th>الدفعة</th><th>المدرسون</th><th>المعلمون الطلبة</th><th>النماذج</th><th>شعب متعارضة</th><th>التعبئة</th><th>الروابط</th><th></th></tr></thead><tbody id="cBody"></tbody></table></div>
     </div>
+    <div class="card" id="teCard">
+      <div class="row" style="margin-bottom:16px"><h2 style="margin:0">مدرسو المعلمين المسجلون</h2><span class="spacer"></span><select id="teCohort" aria-label="الدفعة" style="width:auto"></select><button type="button" class="btn" id="btnAdd" disabled>إضافة مدرس</button></div>
+      <div class="tablewrap"><table class="list"><thead><tr><th class="c-n">#</th><th>الشعبة</th><th>الاسم</th><th class="c-mail">البريد</th><th>المعلمون الطلبة</th><th class="c-n">النماذج</th><th>آخر دخول</th><th></th></tr></thead><tbody id="teBody"><tr><td colspan="8" class="empty">اختر الدفعة لعرض مدرسيها.</td></tr></tbody></table></div>
+      <div id="removed"></div>
+    </div>
     <div class="card">
       <h2>تغيير رمز قائد دفعة</h2>
       <form id="leaderPinForm" class="grid">
@@ -44,9 +49,10 @@
   </div>
 </div>
 <footer><div class="in"><span>أكاديمية الملكة رانيا لتدريب المعلمين</span><span class="ltr">TEPD PAT Tool</span></div></footer>
-<script src="xlsx.full.min.js?v=12"></script>
-<script src="brand.js?v=12"></script>
-<script src="common.js?v=12"></script>
-<script src="admin.js?v=12"></script>
+<script src="xlsx.full.min.js?v=13"></script>
+<script src="brand.js?v=13"></script>
+<script src="common.js?v=13"></script>
+<script src="teachers.js?v=13"></script>
+<script src="admin.js?v=13"></script>
 </body>
 </html>

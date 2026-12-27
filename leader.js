@@ -21,6 +21,11 @@
     });
   };
 
+  var manage = P.manageTeachers({
+    auth: function () { return { cohort: cohort.code, pin: pin }; },
+    addButton: $('#btnAdd'), body: $('#teBody'), removed: $('#removed'), changed: load
+  });
+
   if (pin) load(); else $('#loginCard').classList.remove('hidden');
 
   $('#loginForm').onsubmit = function (e) {
@@ -49,17 +54,16 @@
     $('#stats').innerHTML = stat(r.teachers.length, 'مدرس معلمين مسجّل') + stat(t.students, 'معلماً طالباً') + stat(t.submissions, 'نموذجاً محفوظاً') +
       sv.map(function (k) { return stat(t.byStageVersion[k], k); }).join('') +
       (r.cohort.open ? '' : stat('مغلقة', 'حالة التعبئة'));
+    manage.show(r);
     $('#conflicts').innerHTML = r.conflicts.length ? '<div class="alert warn"><b>شعب مسجّلة لأكثر من مدرس:</b><br>' +
       r.conflicts.map(function (c) { return esc(c.section) + ': ' + c.teachers.map(esc).join(' ، '); }).join('<br>') + '</div>' : '';
     var cols = P.LISTS.stages.reduce(function (a, s) { P.LISTS.versions.forEach(function (v) { a.push(s + ' — ' + v); }); return a; }, []);
     $('#svHead').textContent = 'النماذج (' + cols.map(function (c) { return c.replace('التقييم ', 'ت').replace('Final PAT', 'Final'); }).join(' | ') + ')';
     $('#teBody').innerHTML = r.teachers.length ? r.teachers.map(function (te, i) {
       return '<tr' + (te.studentsCount ? '' : ' class="zero"') + '><td class="c-n">' + (i + 1) + '</td><td><span class="chip">' + esc(te.section) + '</span></td><td>' + esc(te.name) + '</td><td class="ltr hint c-mail">' + esc(te.email) + '</td><td><b>' + te.studentsCount + '</b></td><td class="c-sv">' +
-        cols.map(function (c) { return te.counts[c] || 0; }).join(' | ') + '</td><td class="hint ltr">' + seen(te.lastSeen) + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="empty">لم يسجّل أي مدرس بعد. أرسل لهم رابط الدفعة.</td></tr>';
+        cols.map(function (c) { return te.counts[c] || 0; }).join(' | ') + '</td><td class="hint ltr">' + P.shortTime(te.lastSeen) + '</td><td class="acts">' + manage.deleteButton(te) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">لا يوجد مدرسون بعد. أرسل لهم رابط الدفعة أو أضفهم بنفسك.</td></tr>';
   }
-  /** آخر دخول مختصر: 21/12 09:14 */
-  function seen(v) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(String(v || '')); return m ? m[3] + '/' + m[2] + ' ' + m[4] : esc(v || ''); }
   function stat(n, l) { return '<div class="stat"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></div>'; }
 
   $('#btnExcel').onclick = function () {
