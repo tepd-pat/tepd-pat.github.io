@@ -11,9 +11,10 @@
   var CSS = [
     '.jp{width:794px;background:#fff;direction:rtl;font-family:PATAr,Roboto,Arial,sans-serif;color:#1b1e3c;box-sizing:border-box;}',
     '.jp *{box-sizing:border-box;text-align:left;}',
-    '.jp-band{background:#edf0fa;height:189px;position:relative;margin-bottom:21px;}',
-    '.jp-date{position:absolute;right:57px;top:69px;font-size:15.4px;color:#111;}',
-    '.jp-title{position:absolute;left:56px;top:100px;font-size:20.2px;font-weight:700;color:#141733;line-height:1.3;white-space:nowrap;}',
+    '.jp-band{background:#f1f5e4;border-bottom:10px solid #9c5b4a;height:189px;position:relative;margin-bottom:21px;}',
+    '.jp-logo{position:absolute;right:56px;top:26px;}','.jp-logo img{display:block;height:46px;width:240px;}',
+    '.jp-date{position:absolute;right:57px;top:127px;font-size:15.4px;color:#111;}',
+    '.jp-title{position:absolute;left:56px;top:93px;font-size:20.2px;font-weight:700;color:#9c5b4a;line-height:1.3;white-space:nowrap;}',
     '.jp-sub{position:absolute;left:56px;top:126px;font-size:15.9px;color:#333;}',
     '.jp-body{padding:0 51px 0 50px;}',
     '.jp-body>div:not(.jp-row){display:flow-root;}',
@@ -104,7 +105,7 @@
   function build(html) {
     ensureHeadStyle();
     var host = document.createElement('div');
-    host.setAttribute('style', 'position:absolute;left:-30000px;top:0;width:' + W + 'px;');
+    host.setAttribute('style', 'position:absolute;left:-30000px;top:0;width:' + W + 'px;font-size:15px;line-height:1.6;'); // ثابت حتى لا يتأثر تقسيم الصفحات بتنسيق الموقع
     host.innerHTML = html;
     document.body.appendChild(host);
     return fontsReady().then(function () {

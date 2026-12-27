@@ -107,6 +107,7 @@
   function showApp(skipFetch) {
     $('#authCard').classList.add('hidden');
     $('#app').classList.remove('hidden');
+    $('#base').classList.add('live'); paintProgress();
     var p = session.profile;
     $('#pName').textContent = p.name; $('#pEmail').textContent = p.email;
     $('#pSection').textContent = 'الشعبة ' + p.section; $('#pInitial').textContent = p.initial;
@@ -141,10 +142,10 @@
     var h = '';
     P.CRITERIA.forEach(function (c, idx) {
       var i = idx + 1;
-      h += '<div class="crit" id="crit' + i + '"><div class="crit-head"><span class="crit-num">المعيار ' + i + '</span><span class="crit-title">' + esc(c[0]) + '</span></div>' +
+      h += '<div class="crit" id="crit' + i + '"><div class="crit-head"><span class="crit-num">' + i + '</span><span class="crit-title">' + esc(c[0]) + '</span></div>' +
         '<div class="crit-desc">' + esc(c[1]) + '</div>' +
         '<div class="scale" data-block="c' + i + '">' +
-        ['1', '2', '3'].map(function (l) { return '<label><input type="radio" name="c' + i + '" value="' + l + '"><span>' + P.LEVELS[l] + '</span></label>'; }).join('') +
+        ['1', '2', '3'].map(function (l) { return '<label><input type="radio" name="c' + i + '" value="' + l + '"><span><i class="pts p' + l + '" aria-hidden="true"><b></b><b></b><b></b></i>' + P.LEVELS[l] + '</span></label>'; }).join('') +
         '</div><div class="ev-title">دليل المعيار ' + i + ' <span style="color:var(--err)">*</span></div><div class="ev" data-block="e' + i + '">' +
         P.EVIDENCE.map(function (e, k) { return '<label><input type="checkbox" name="e' + i + '" value="' + (k + 1) + '"><span>' + esc(e) + '</span></label>'; }).join('') +
         '</div></div>';
@@ -156,8 +157,23 @@
       }
     });
     $('#criteria').innerHTML = h;
+    $('#critNav').innerHTML = P.CRITERIA.map(function (c, k) { return '<button type="button" data-go="' + (k + 1) + '" title="' + esc(c[0]) + '" aria-label="المعيار ' + (k + 1) + ': ' + esc(c[0]) + '">' + (k + 1) + '</button>'; }).join('');
+    $('#critNav').onclick = function (e) { var b = e.target.closest('button'); if (b) $('#crit' + b.dataset.go).scrollIntoView({ behavior: 'smooth' }); };
     f.addEventListener('input', onFormChange);
     f.addEventListener('change', onFormChange);
+  }
+
+  /** خط التقدّم في البانر: المعيار مكتمل إذا كان له تقدير ودليل واحد على الأقل */
+  function paintProgress() {
+    var f = $('#patForm'), n = 0;
+    for (var i = 1; i <= 11; i++) {
+      var ok = !!($('input[name=c' + i + ']:checked', f) && $('input[name=e' + i + ']:checked', f));
+      if (ok) n++;
+      $('#crit' + i).classList.toggle('ok', ok);
+      $('#critNav').children[i - 1].classList.toggle('ok', ok);
+    }
+    $('#doneN').textContent = n;
+    $('#base').style.setProperty('--p', n / 11);
   }
 
   function lastProject() { try { return localStorage.getItem('pat.project') || ''; } catch (e) { return ''; } }
@@ -189,6 +205,7 @@
       $all('input[name=e' + i + ']', f).forEach(function (x) { x.checked = ev.indexOf(x.value) >= 0; });
     }
     [1, 2, 3].forEach(function (k) { f.elements['str' + k].value = d['str' + k] || ''; f.elements['dev' + k].value = d['dev' + k] || ''; });
+    paintProgress();
   }
 
   // ------------------------------------------------------------ التحقق
@@ -230,6 +247,7 @@
   var draftTimer;
   function onFormChange(e) {
     if (e && e.target) { e.target.classList.remove('invalid'); var b = e.target.closest('.block-invalid'); if (b) b.classList.remove('block-invalid'); }
+    paintProgress();
     clearTimeout(draftTimer);
     draftTimer = setTimeout(function () {
       try { localStorage.setItem(DKEY, JSON.stringify({ data: readForm(), editingKey: editingKey, at: Date.now() })); $('#draftNote').textContent = 'مسودة محفوظة على هذا الجهاز'; } catch (err) {}
@@ -251,6 +269,7 @@
     localStorage.removeItem(DKEY);
     $('#draftNote').textContent = '';
     clearInvalid();
+    paintProgress();
   }
   // بعد حفظ طالب جديد: تُفرَّغ بياناته الشخصية فقط وتبقى المعايير للطالب التالي
   var PERSONAL = ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'schoolName', 'track'];

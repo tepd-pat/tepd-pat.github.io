@@ -34,7 +34,7 @@
       return '<tr><td><b>' + esc(c.name) + '</b></td><td>' + c.teachersCount + '</td><td>' + c.totals.students + '</td><td>' + c.totals.submissions + '</td><td>' + (c.conflicts || '—') + '</td>' +
         '<td><button class="btn small ' + (c.open ? 'ghost' : 'light') + '" data-toggle="' + c.code + '" data-open="' + c.open + '">' + (c.open ? 'مفتوحة ✓' : 'مغلقة ✗') + '</button></td>' +
         '<td style="white-space:nowrap"><button class="btn light small" data-copy="' + base + '?c=' + c.code + '">رابط المدرسين</button> <button class="btn light small" data-copy="' + base + 'leader.html?c=' + c.code + '">رابط القائد</button></td>' +
-        '<td><button class="btn ghost small" data-excel="' + c.code + '">⬇ Excel</button></td></tr>';
+        '<td><button class="btn ghost small" data-excel="' + c.code + '">تنزيل Excel</button></td></tr>';
     }).join('');
   }
   function stat(n, l) { return '<div class="stat"><b>' + esc(n) + '</b><span>' + esc(l) + '</span></div>'; }

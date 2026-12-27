@@ -236,7 +236,7 @@
       return '<div class="jp-cm blk"><h4>اكتب نقطتي قوة و ومجالا واحدا للتطوير أينما وردت</h4><div>' +
         esc('نقاط القوة\n' + (rec['str' + k] || '') + '\nنقطة تطوير\n' + (rec['dev' + k] || '')) + '</div></div>';
     }
-    var h = '<div class="jp"><div class="jp-band"><div class="jp-date" dir="ltr">' + enDate(new Date()) + '</div>' +
+    var h = '<div class="jp"><div class="jp-band"><div class="jp-logo">' + (window.PAT_LOGO || '') + '</div><div class="jp-date" dir="ltr">' + enDate(new Date()) + '</div>' +
       '<div class="jp-title">أداة تقييم الأداء للدبلوم المهني في التعليم</div><div class="jp-sub" dir="ltr">TEPD PAT Tool - ' + esc(PROJECT_EN[rec.project || DEFAULT_PROJECT] || rec.project) + '</div></div><div class="jp-body">';
     h += row('Information', rec.teName, { enK: true });
     h += row('المديرية', [rec.directorate], { chips: true });
