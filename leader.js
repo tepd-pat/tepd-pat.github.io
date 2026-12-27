@@ -9,7 +9,17 @@
   document.title = 'لوحة ' + cohort.name;
   var teLink = location.href.replace(/leader\.html.*$/, '') + '?c=' + cohort.code;
   $('#teLink').textContent = teLink;
-  $('#btnCopy').onclick = function () { navigator.clipboard.writeText(teLink).then(function () { P.toast('تم نسخ الرابط', 'ok'); }); };
+  $('#btnCopy').onclick = function () {
+    var b = this;
+    navigator.clipboard.writeText(teLink).then(function () {
+      P.toast('تم نسخ الرابط', 'ok');
+      b.textContent = 'تم النسخ ✓';
+      clearTimeout(b.timer); b.timer = setTimeout(function () { b.textContent = 'نسخ الرابط'; }, 2000);
+    }).catch(function () {
+      getSelection().selectAllChildren($('#teLink'));
+      P.toast('تعذّر النسخ التلقائي. الرابط محدد الآن، انسخه يدوياً.', 'err');
+    });
+  };
 
   if (pin) load(); else $('#loginCard').classList.remove('hidden');
 

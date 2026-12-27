@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>لوحة قائد الدفعة — TEPD PAT</title>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top"><div class="in"><div class="logo" data-logo></div><div class="tool"><b class="ltr">TEPD PAT Tool</b><span>الدبلوم المهني في التعليم</span></div></div></header>
@@ -27,11 +27,15 @@
   </div>
 
   <div id="dash" class="hidden">
+    <div class="card share">
+      <h2>رابط مدرسي دفعتك</h2>
+      <p>أرسل هذا الرابط لمدرسي المعلمين في دفعتك ليسجّلوا ويعبّئوا النماذج.</p>
+      <div class="share-row"><div class="share-link ltr" id="teLink"></div><button type="button" class="btn big" id="btnCopy">نسخ الرابط</button></div>
+    </div>
     <div class="card">
       <div class="row"><h2 style="border:0;margin:0;padding:0">ملخص الدفعة</h2><span class="spacer"></span>
         <button class="btn" id="btnExcel">تنزيل Excel الدفعة</button><button class="btn light" id="btnReload">تحديث</button><button class="btn light" id="btnOut">خروج</button></div>
       <div class="stats" style="margin-top:12px" id="stats"></div>
-      <div class="hint" style="margin-top:10px">رابط المدرسين: <span class="ltr" id="teLink"></span> <button class="btn ghost small" id="btnCopy">نسخ</button></div>
     </div>
     <div id="conflicts"></div>
     <div class="card">
@@ -49,9 +53,9 @@
   </div>
 </div>
 <footer><div class="in"><span>أكاديمية الملكة رانيا لتدريب المعلمين</span><span class="ltr">TEPD PAT Tool</span></div></footer>
-<script src="xlsx.full.min.js?v=10"></script>
-<script src="brand.js?v=10"></script>
-<script src="common.js?v=10"></script>
-<script src="leader.js?v=10"></script>
+<script src="xlsx.full.min.js?v=11"></script>
+<script src="brand.js?v=11"></script>
+<script src="common.js?v=11"></script>
+<script src="leader.js?v=11"></script>
 </body>
 </html>
