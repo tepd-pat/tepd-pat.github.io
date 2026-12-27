@@ -339,7 +339,7 @@
   function refreshStudents(quiet) {
     var seq = ++listSeq;
     if (!quiet) $('#studentsBody').innerHTML = '<p class="empty">جارٍ التحميل…</p>';
-    P.post({ action: 'myStudents', cohort: cohort.code, email: session.email, token: session.token }).then(function (r) {
+    P.post({ action: 'myStudents', cohort: cohort.code, email: session.email, token: session.token }, quiet ? { tries: 2 } : null).then(function (r) {
       if (seq !== listSeq || (quiet && !r.ok)) return;
       if (!r.ok) { if (sessionExpired(r)) return; $('#studentsBody').innerHTML = '<p class="empty">' + esc(r.message) + '</p>'; return; }
       students = r.students || [];

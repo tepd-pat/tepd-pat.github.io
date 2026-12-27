@@ -69,6 +69,8 @@
     });
   }
 
+  // فوق هذا العدد لا تُكرَّر النماذج في ورقة لكل دفعة: الملف يكبر عن ذاكرة المتصفح
+  var MAX_REPEATED_ROWS = 20000;
   /** ملف واحد لكل الدفعات: ملخص + كل النماذج + ورقة لكل دفعة */
   $('#btnAll').onclick = function () {
     var results = [], i = 0;
@@ -92,6 +94,7 @@
         all = all.concat(rows);
         perCohort.push({ name: x.c.name, rows: rows, note: 'لا توجد نماذج' });
       });
+      if (all.length > MAX_REPEATED_ROWS) perCohort = [];
       P.downloadWorkbook('PAT - كل الدفعات - ' + P.todayIso(), [{ name: 'ملخص الدفعات', rows: summary }, { name: 'كل النماذج', rows: all, note: 'لا توجد نماذج' }].concat(perCohort));
       P.toast('تم تنزيل Excel كل الدفعات (' + all.length + ' نموذجاً)', 'ok');
     }

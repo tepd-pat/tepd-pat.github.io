@@ -116,9 +116,11 @@
 
   // ---------------------------------------------------------- الاتصال بالخادم
   var RETRY_CODES = { BUSY: 1, SERVER: 1, NETWORK: 1 };
+  /** مهلة تتضاعف مع جزء عشوائي، حتى لا تعود كل الأجهزة في اللحظة نفسها */
+  function retryDelay(n) { return Math.min(12000, 1500 * Math.pow(2, n - 1)) * (0.6 + Math.random() * 0.8); }
   function post(body, opts) {
     opts = opts || {};
-    var tries = opts.tries || 3;
+    var tries = opts.tries || 4;
     var attempt = 0;
     function once() {
       attempt++;
@@ -127,7 +129,7 @@
         .catch(function () { return { ok: false, code: 'NETWORK', message: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت.' }; })
         .then(function (res) {
           if (!res.ok && RETRY_CODES[res.code] && attempt < tries) {
-            return new Promise(function (r) { setTimeout(r, attempt * 1800); }).then(once);
+            return new Promise(function (r) { setTimeout(r, retryDelay(attempt)); }).then(once);
           }
           return res;
         });
