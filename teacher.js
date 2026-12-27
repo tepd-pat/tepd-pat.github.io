@@ -4,6 +4,7 @@
   var P = window.PAT, $ = P.$, $all = P.$all, esc = P.esc;
   var cohort = P.cohortFromUrl();
   var SKEY, DKEY, session = null, students = [], editingKey = null;
+  var VERSION_TITLES = { 'PAT1': 'النسخة الأولى — PAT1', 'Final PAT': 'النسخة النهائية — Final PAT' };
   var listSeq = 0; // يتجاهل ردود التحميل القديمة إن وصلت بعد حفظ أو تحديث أحدث
 
   // ------------------------------------------------------------ البداية
@@ -285,7 +286,7 @@
   function setEditing(key, d) {
     editingKey = key;
     var n = $('#editNote');
-    if (key && d) { n.textContent = 'تعديل نموذج محفوظ: ' + d.studentName + ' (' + d.ministerialNo + ') — الحفظ يستبدل النسخة السابقة.'; n.classList.remove('hidden'); $('#formTitle').textContent = 'تعديل بيانات المعلم الطالب'; }
+    if (key && d) { n.textContent = 'تعديل نموذج محفوظ: ' + d.studentName + ' (' + d.ministerialNo + ') — ' + d.stage + '، ' + versionTitle(d.version) + '. الحفظ يستبدل هذا النموذج، أما إذا غيّرت المرحلة أو النسخة فيُحفظ نموذج جديد ويبقى هذا كما هو.'; n.classList.remove('hidden'); $('#formTitle').textContent = 'تعديل بيانات المعلم الطالب'; }
     else { n.classList.add('hidden'); $('#formTitle').textContent = 'بيانات المعلم الطالب'; }
   }
   $('#btnClear').onclick = function () { if (confirmBox('تفريغ كل حقول النموذج؟')) resetForm(false); };
@@ -299,7 +300,7 @@
     var bad = validate(d);
     if (bad) return markInvalid(bad[0], bad[1]);
     var dup = students.filter(function (s) { return s.ministerialNo === d.ministerialNo && s.stage === d.stage && s.version === d.version; })[0];
-    if (dup && !editingKey && !confirmBox('يوجد نموذج محفوظ لهذا الرقم الوزاري بنفس المرحلة والنسخة (' + dup.studentName + ').\nالحفظ سيستبدل النموذج السابق. متابعة؟')) return;
+    if (dup && dup.key !== editingKey && !confirmBox('يوجد نموذج محفوظ لهذا الرقم الوزاري بنفس المرحلة والنسخة (' + dup.studentName + ').\nالحفظ سيستبدل النموذج السابق. متابعة؟')) return;
     sending = true; $('#btnSubmit').disabled = true;
     P.busy(true, 'جارٍ الحفظ…');
     P.post({ action: 'submit', cohort: cohort.code, email: session.email, token: session.token, data: d }).then(function (r) {
@@ -337,26 +338,51 @@
   // quiet: تحديث تلقائي بعد الحفظ، لا يخفي القائمة الحالية ولا يستبدلها برسالة إن فشل
   function refreshStudents(quiet) {
     var seq = ++listSeq;
-    if (!quiet) $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr>';
+    if (!quiet) $('#studentsBody').innerHTML = '<p class="empty">جارٍ التحميل…</p>';
     P.post({ action: 'myStudents', cohort: cohort.code, email: session.email, token: session.token }).then(function (r) {
       if (seq !== listSeq || (quiet && !r.ok)) return;
-      if (!r.ok) { if (sessionExpired(r)) return; $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">' + esc(r.message) + '</td></tr>'; return; }
+      if (!r.ok) { if (sessionExpired(r)) return; $('#studentsBody').innerHTML = '<p class="empty">' + esc(r.message) + '</p>'; return; }
       students = r.students || [];
       if (r.profile) { session.profile = r.profile; localStorage.setItem(SKEY, JSON.stringify(session)); }
       renderStudents();
     });
   }
   $('#btnRefresh').onclick = function () { refreshStudents(); };
+  function versionTitle(v) { return VERSION_TITLES[v] || v; }
+  // سجل مستقل لكل نسخة
   function renderStudents() {
     $('#countChip').textContent = students.length;
-    if (!students.length) { $('#studentsBody').innerHTML = '<tr><td colspan="6" class="empty">لم تحفظ أي نموذج بعد.</td></tr>'; return; }
-    $('#studentsBody').innerHTML = students.map(function (s) {
-      return '<tr><td class="ltr">' + esc(s.ministerialNo) + '</td><td>' + esc(s.studentName) + '</td><td>' + esc(s.stage) + '</td><td>' + esc(s.version) + '</td><td class="hint">' + esc(String(s.updatedAt).replace('T', ' ').slice(0, 16)) + '</td>' +
-        '<td style="white-space:nowrap"><button class="btn ghost small" data-pdf="' + esc(s.key) + '">PDF</button> <button class="btn light small" data-edit="' + esc(s.key) + '">تعديل</button></td></tr>';
+    $('#studentsBody').innerHTML = P.LISTS.versions.map(function (v) {
+      var list = students.filter(function (s) { return s.version === v; });
+      return '<section class="ver" data-version="' + esc(v) + '"><h3><bdi>' + esc(versionTitle(v)) + '</bdi> <span class="chip">' + list.length + '</span></h3>' +
+        (list.length ? '<div class="tablewrap"><table class="list"><thead><tr><th>الرقم الوزاري</th><th>المعلم الطالب</th><th>المرحلة</th><th>آخر حفظ</th><th></th></tr></thead><tbody>' + list.map(studentRow).join('') + '</tbody></table></div>'
+          : '<p class="empty">لا توجد نماذج محفوظة في هذا السجل.</p>') + '</section>';
     }).join('');
+  }
+  function studentRow(s) {
+    var k = esc(s.key);
+    return '<tr><td class="ltr">' + esc(s.ministerialNo) + '</td><td>' + esc(s.studentName) + '</td><td>' + esc(s.stage) + '</td><td class="hint">' + esc(String(s.updatedAt).replace('T', ' ').slice(0, 16)) + '</td>' +
+      '<td class="acts"><button class="btn ghost small" data-pdf="' + k + '">PDF</button> <button class="btn light small" data-edit="' + k + '">تعديل</button> <button class="btn danger small" data-del="' + k + '">حذف</button></td></tr>';
+  }
+  function deleteStudent(key) {
+    var s = students.filter(function (x) { return x.key === key; })[0]; if (!s) return;
+    if (!confirmBox('حذف هذا النموذج؟\n' + s.studentName + ' (' + s.ministerialNo + ')\n' + s.stage + '، ' + versionTitle(s.version) + '\n\nتُحذف هذه النسخة وحدها، وتبقى نماذج الطالب الأخرى كما هي.')) return;
+    P.busy(true, 'جارٍ الحذف…');
+    P.post({ action: 'deleteSubmission', cohort: cohort.code, email: session.email, token: session.token, key: key }).then(function (r) {
+      P.busy(false);
+      // NOT_FOUND: حُذف من قبل (من جهاز آخر، أو وصل الطلب مرتين)
+      if (!r.ok && r.code !== 'NOT_FOUND') { if (!sessionExpired(r)) P.toast(r.message, 'err', 8000); return; }
+      listSeq++;
+      students = students.filter(function (x) { return x.key !== key; });
+      renderStudents();
+      if (editingKey === key) { setEditing(null); onFormChange(); }
+      P.toast('تم حذف النموذج ✓', 'ok');
+      refreshStudents(true);
+    });
   }
   $('#studentsBody').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.del) return deleteStudent(b.dataset.del);
     var key = b.dataset.pdf || b.dataset.edit;
     P.busy(true, 'جارٍ جلب النموذج…');
     P.post({ action: 'getSubmission', cohort: cohort.code, email: session.email, token: session.token, key: key }).then(function (r) {
