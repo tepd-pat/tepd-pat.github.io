@@ -158,16 +158,30 @@
     });
   }
 
+  function purgeLeader(c) {
+    P.dialog('حذف ' + c.name + ' نهائياً؟', '<p>لا توجد نماذج محفوظة في هذه الدفعة.' + (c.teachersCount ? ' يُحذف معها تسجيل مدرسيها، وعددهم ' + c.teachersCount + '.' : '') +
+      '</p><p>يتوقف رابطاها ورمز قائدها، ولا يمكن إرجاعها من هذه اللوحة. ينتقل ملفها إلى مهملات Google Drive.</p>', 'حذف نهائي', 'danger', function (f, showError, close) {
+      send({ action: 'adminPurgeLeader', cohort: c.code }, 'جارٍ الحذف…', showError, function (r) {
+        close(); load();
+        if (r.trashed) P.toast('حُذفت ' + c.name + ' نهائياً', 'ok');
+        else P.toast('حُذفت ' + c.name + ' نهائياً، لكن ملفها بقي في Drive. احذفه من هناك يدوياً.', 'err', 10000);
+      });
+    });
+  }
+  function count(n) { return n == null ? '—' : n; }
+
   function renderRemoved() {
     var box = $('#goneLeaders'), open = !!$('details[open]', box);
-    box.innerHTML = removed.length ? '<details class="gone"' + (open ? ' open' : '') + '><summary>القادة المحذوفون (' + removed.length + ')</summary><div class="tablewrap"><table class="list"><thead><tr><th>الدفعة</th><th>تاريخ الحذف</th><th></th></tr></thead><tbody>' +
+    box.innerHTML = removed.length ? '<details class="gone"' + (open ? ' open' : '') + '><summary>القادة المحذوفون (' + removed.length + ')</summary><div class="tablewrap"><table class="list"><thead><tr><th>الدفعة</th><th>المدرسون</th><th>النماذج</th><th>تاريخ الحذف</th><th></th></tr></thead><tbody>' +
       removed.map(function (c) {
-        return '<tr><td>' + esc(c.name) + '</td><td class="hint ltr">' + P.shortTime(c.removedAt) + '</td><td class="acts"><button type="button" class="btn light small" data-back="' + esc(c.code) + '" aria-label="إرجاع ' + esc(c.name) + '">إرجاع</button></td></tr>';
+        return '<tr><td>' + esc(c.name) + '</td><td>' + count(c.teachersCount) + '</td><td>' + count(c.submissions) + '</td><td class="hint ltr">' + P.shortTime(c.removedAt) + '</td><td class="acts"><button type="button" class="btn light small" data-back="' + esc(c.code) + '" aria-label="إرجاع ' + esc(c.name) + '">إرجاع</button>' +
+          (c.submissions === 0 ? ' <button type="button" class="btn danger small" data-purge="' + esc(c.code) + '" aria-label="حذف ' + esc(c.name) + ' نهائياً">حذف نهائي</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div></details>' : '';
   }
   $('#goneLeaders').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-back]'); if (!b) return;
-    var c = removed.filter(function (x) { return x.code === b.dataset.back; })[0]; if (!c) return;
+    var b = e.target.closest('[data-back], [data-purge]'); if (!b) return;
+    var c = removed.filter(function (x) { return x.code === (b.dataset.back || b.dataset.purge); })[0]; if (!c) return;
+    if (b.dataset.purge) return purgeLeader(c);
     send({ action: 'adminRestoreLeader', cohort: c.code }, 'جارٍ الإرجاع…', function (m) { P.toast(m, 'err', 8000); }, function () {
       P.toast('عادت ' + c.name + ' برمز قائدها السابق ورابطيها.', 'ok', 7000); load();
     });
