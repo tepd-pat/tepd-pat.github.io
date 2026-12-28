@@ -22,6 +22,7 @@
 
   buildForm();
   try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { session = null; }
+  if (session && !/@staff\.qrta\.edu\.jo$/i.test(session.email || '')) { localStorage.removeItem(SKEY); session = null; } // جلسة ببريد قديم غير معتمد
   if (session && session.token) showApp(); else showAuth();
 
   // اسم الدفعة وحالتها (مفتوحة/مغلقة/محذوفة) — لا تعطّل الصفحة إن فشلت
@@ -65,7 +66,7 @@
     var sec = P.normSection(v('section'));
     if (!sec) return authError('الشعبة بصيغة G ثم رقم، مثل G12.', 'section', f);
     if (!/^[A-Za-z]{1,5}$/.test(v('initial').replace(/\s/g, ''))) return authError('TE Initial: أحرف إنجليزية فقط، مثل AH.', 'initial', f);
-    if (!/^[^@\s]+@eqrta\.edu\.jo$/i.test(v('email').replace(/\s/g, ''))) return authError('أدخل بريد QRTA ينتهي بـ @eqrta.edu.jo', 'email', f);
+    if (!/^[^@\s]+@staff\.qrta\.edu\.jo$/i.test(v('email').replace(/\s/g, ''))) return authError('أدخل بريد QRTA ينتهي بـ \u200e@staff.qrta.edu.jo', 'email', f);
     if (!/^\d{4}$/.test(v('pin'))) return authError('الرمز 4 أرقام.', 'pin', f);
     if (v('pin') !== v('pin2')) return authError('الرمزان غير متطابقين.', 'pin2', f);
     var body = { action: 'register', cohort: cohort.code, name: v('name'), section: sec, initial: v('initial'), email: v('email'), pin: v('pin') };

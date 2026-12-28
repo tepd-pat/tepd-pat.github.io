@@ -63,7 +63,7 @@
     o.addButton.onclick = function () {
       dialog('إضافة مدرس', '<div class="grid">' + field('name', 'اسم مدرس المعلمين', 'maxlength="120"', true) +
         field('section', 'الشعبة', 'class="ltr" placeholder="G12"') + field('initial', 'TE Initial', 'class="ltr" maxlength="5" placeholder="AH"') +
-        field('email', 'QRTA Email', 'class="ltr" inputmode="email" placeholder="name@eqrta.edu.jo"', true) +
+        field('email', 'QRTA Email', 'class="ltr" inputmode="email" placeholder="name@staff.qrta.edu.jo"', true) +
         field('newPin', 'رمز أولي من 4 أرقام', 'class="ltr" inputmode="numeric" maxlength="4"', true, 'أبلغ المدرس به. يدخل من رابط الدفعة، ثم «لديّ حساب»، ببريده وهذا الرمز.') + '</div>',
         'إضافة', '', function (f, showError, close) {
           var v = function (n) { return P.digits(f.elements[n].value).trim(); };
@@ -71,7 +71,7 @@
           var section = P.normSection(v('section'));
           if (!section) return showError('الشعبة بصيغة G ثم رقم، مثل G12.', 'section');
           if (!/^[A-Za-z]{1,5}$/.test(v('initial').replace(/\s/g, ''))) return showError('TE Initial: أحرف إنجليزية فقط، مثل AH.', 'initial');
-          if (!/^[^@\s]+@eqrta\.edu\.jo$/i.test(v('email').replace(/\s/g, ''))) return showError('أدخل بريد QRTA ينتهي بـ @eqrta.edu.jo', 'email');
+          if (!/^[^@\s]+@staff\.qrta\.edu\.jo$/i.test(v('email').replace(/\s/g, ''))) return showError('أدخل بريد QRTA ينتهي بـ \u200e@staff.qrta.edu.jo', 'email');
           if (!/^\d{4}$/.test(v('newPin'))) return showError('الرمز 4 أرقام.', 'newPin');
           send({ action: 'addTeacher', name: v('name'), section: section, initial: v('initial'), email: v('email'), newPin: v('newPin') }, showError, function (r) {
             close(); P.toast('أُضيف ' + r.profile.name + ' إلى الشعبة ' + r.profile.section, 'ok'); o.changed();
