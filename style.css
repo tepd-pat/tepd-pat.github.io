@@ -120,7 +120,7 @@ textarea { min-height: 92px; resize: vertical; display: block; }
 .ver h3 { margin: 0 0 8px; color: var(--brand); font-size: 17px; }
 .ver .empty { margin: 0; }
 .ver .acts { white-space: nowrap; text-align: left; }
-@media (min-width: 641px) { .ver table.list { table-layout: fixed; } .ver th:nth-child(1) { width: 15%; } .ver th:nth-child(3) { width: 12%; } .ver th:nth-child(4) { width: 18%; } .ver th:nth-child(5) { width: 250px; } }
+@media (min-width: 641px) { .ver table.list { table-layout: fixed; } .ver th:nth-child(1) { width: 15%; } .ver th:nth-child(3) { width: 18%; } .ver th:nth-child(4) { width: 250px; } }
 @media (max-width: 640px) { .ver .acts { white-space: normal; width: 76px; } .ver .acts .btn { display: block; width: 100%; padding: 4px 6px; margin: 4px 0; } }
 table.list { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 table.list th, table.list td { padding: 11px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; }

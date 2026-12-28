@@ -23,6 +23,12 @@
     projects: ['وزارة', 'وزارة/بيتك', 'تطوير']
   };
 
+  // لكل تقييم أداة واحدة
+  var ASSESSMENTS = [{ stage: 'التقييم 1', version: 'PAT1' }, { stage: 'التقييم 2', version: 'Final PAT' }].map(function (a) {
+    a.title = a.stage + ' — ' + a.version; return a;
+  });
+  function countOf(list, a) { return list.filter(function (x) { return x.stage === a.stage && x.version === a.version; }).length; }
+
   // اسم المشروع كما يظهر تحت العنوان في PDF
   var PROJECT_EN = { 'وزارة': 'MOE Project', 'وزارة/بيتك': 'MOE / BETC Project', 'تطوير': 'Tatweer Project' };
   var DEFAULT_PROJECT = 'وزارة';
@@ -283,9 +289,7 @@
       var list = byTe[te.email] || [];
       var o = { 'الشعبة': te.section, 'مدرس المعلمين': te.name, 'QRTA Email': te.email, 'TE Initial': te.initial, 'الحالة': status(te),
         'عدد المعلمين الطلبة': uniq(list), 'عدد النماذج': list.length };
-      LISTS.stages.forEach(function (s) { LISTS.versions.forEach(function (v) {
-        o[s + ' — ' + v] = list.filter(function (x) { return x.stage === s && x.version === v; }).length;
-      }); });
+      ASSESSMENTS.forEach(function (a) { o[a.title] = countOf(list, a); });
       o['تاريخ التسجيل'] = String(te.createdAt || '').replace('T', ' '); o['آخر دخول'] = String(te.lastSeen || '').replace('T', ' ');
       return o;
     });
@@ -303,7 +307,7 @@
   function num(s) { var n = parseInt(String(s).replace(/\D/g, ''), 10); return isNaN(n) ? 9999 : n; }
 
   global.PAT = {
-    API_URL: API_URL, COHORTS: COHORTS, PROJECT_EN: PROJECT_EN, DEFAULT_PROJECT: DEFAULT_PROJECT, LISTS: LISTS, LEVELS: LEVELS, EVIDENCE: EVIDENCE, CRITERIA: CRITERIA,
+    API_URL: API_URL, COHORTS: COHORTS, PROJECT_EN: PROJECT_EN, DEFAULT_PROJECT: DEFAULT_PROJECT, LISTS: LISTS, ASSESSMENTS: ASSESSMENTS, countOf: countOf, LEVELS: LEVELS, EVIDENCE: EVIDENCE, CRITERIA: CRITERIA,
     COMMENT_AFTER: COMMENT_AFTER, COMMENT_RANGE: COMMENT_RANGE,
     $: $, $all: $all, esc: esc, digits: digits, normSection: normSection, todayIso: todayIso, cohortFromUrl: cohortFromUrl, safeName: safeName,
     toast: toast, busy: busy, askPin: askPin, post: post,

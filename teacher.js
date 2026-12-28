@@ -4,7 +4,6 @@
   var P = window.PAT, $ = P.$, $all = P.$all, esc = P.esc;
   var cohort = P.cohortFromUrl();
   var SKEY, DKEY, session = null, students = [], editingKey = null;
-  var VERSION_TITLES = { 'PAT1': 'النسخة الأولى — PAT1', 'Final PAT': 'النسخة النهائية — Final PAT' };
   var listSeq = 0; // يتجاهل ردود التحميل القديمة إن وصلت بعد حفظ أو تحديث أحدث
 
   // ------------------------------------------------------------ البداية
@@ -136,7 +135,6 @@
     fillSelect(f.elements.directorate, P.LISTS.directorates);
     fillSelect(f.elements.schoolType, P.LISTS.schoolTypes);
     fillSelect(f.elements.track, P.LISTS.tracks);
-    fillSelect(f.elements.stage, P.LISTS.stages);
     fillSelect(f.elements.project, P.LISTS.projects);
     f.elements.project.value = lastProject();
     f.elements.assessDate.value = P.todayIso();
@@ -180,13 +178,14 @@
   function lastProject() { try { return localStorage.getItem('pat.project') || ''; } catch (e) { return ''; } }
   function readForm() {
     var f = $('#patForm'), d = {};
-    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'schoolName', 'track', 'assessDate', 'stage', 'project'].forEach(function (n) {
+    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'schoolName', 'track', 'assessDate', 'project'].forEach(function (n) {
       d[n] = P.digits(f.elements[n].value).trim();
     });
     d.ministerialNo = d.ministerialNo.replace(/\s+/g, '');
     d.studentName = f.elements.studentName.value.replace(/\s+/g, ' ').trim();
     d.schoolName = f.elements.schoolName.value.replace(/\s+/g, ' ').trim();
     var ver = $('input[name=version]:checked', f); d.version = ver ? ver.value : '';
+    d.stage = d.version ? byVersion(d.version).stage : '';
     for (var i = 1; i <= 11; i++) {
       var c = $('input[name=c' + i + ']:checked', f); d['c' + i] = c ? c.value : '';
       d['e' + i] = $all('input[name=e' + i + ']:checked', f).map(function (x) { return x.value; });
@@ -196,10 +195,12 @@
   }
   function writeForm(d) {
     var f = $('#patForm');
-    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'schoolName', 'track', 'assessDate', 'stage', 'project'].forEach(function (n) {
+    ['ministerialNo', 'studentName', 'gender', 'directorate', 'schoolType', 'schoolName', 'track', 'assessDate', 'project'].forEach(function (n) {
       if (d[n] != null) f.elements[n].value = d[n];
     });
-    $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === d.version; });
+    // مسودة أو نموذج من قبل ربط التقييم بأداته: الناقص يُستنتج، والمتعارض يُترك فارغاً ليختار المدرس
+    var a = P.ASSESSMENTS.filter(function (x) { return (d.version || d.stage) && (!d.version || x.version === d.version) && (!d.stage || x.stage === d.stage); })[0];
+    $all('input[name=version]', f).forEach(function (x) { x.checked = !!a && x.value === a.version; });
     for (var i = 1; i <= 11; i++) {
       $all('input[name=c' + i + ']', f).forEach(function (x) { x.checked = x.value === String(d['c' + i] || ''); });
       var ev = Array.isArray(d['e' + i]) ? d['e' + i] : String(d['e' + i] || '').split(',');
@@ -210,11 +211,11 @@
   }
 
   // ------------------------------------------------------------ التحقق
-  var LABELS = { ministerialNo: 'الرقم الوزاري', studentName: 'اسم المعلم الطالب', gender: 'الجنس', directorate: 'المديرية', schoolType: 'نوع المدرسة', schoolName: 'اسم المدرسة', track: 'مسار الدبلوم', assessDate: 'التاريخ', stage: 'مرحلة التقييم', version: 'نوع النسخة', project: 'اسم المشروع' };
+  var LABELS = { ministerialNo: 'الرقم الوزاري', studentName: 'اسم المعلم الطالب', gender: 'الجنس', directorate: 'المديرية', schoolType: 'نوع المدرسة', schoolName: 'اسم المدرسة', track: 'مسار الدبلوم', assessDate: 'التاريخ', version: 'التقييم', project: 'اسم المشروع' };
   function validate(d) {
     if (!/^\d{3,15}$/.test(d.ministerialNo)) return ['ministerialNo', 'الرقم الوزاري أرقام فقط.'];
     if (d.studentName.split(' ').length < 2) return ['studentName', 'اكتب اسم المعلم الطالب كاملاً.'];
-    var order = ['gender', 'directorate', 'schoolType', 'schoolName', 'track', 'assessDate', 'stage', 'project', 'version'];
+    var order = ['gender', 'directorate', 'schoolType', 'schoolName', 'track', 'assessDate', 'project', 'version'];
     for (var j = 0; j < order.length; j++) {
       if (order[j] === 'schoolName' && d.schoolName.length < 3) return ['schoolName', 'اكتب اسم المدرسة.'];
       if (!d[order[j]]) return [order[j], 'اختر ' + LABELS[order[j]] + '.'];
@@ -265,7 +266,7 @@
     f.reset();
     f.elements.assessDate.value = keepContext ? prev.assessDate : P.todayIso();
     f.elements.project.value = prev.project || lastProject();
-    if (keepContext) { f.elements.stage.value = prev.stage; $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === prev.version; }); }
+    if (keepContext) { $all('input[name=version]', f).forEach(function (x) { x.checked = x.value === prev.version; }); }
     setEditing(null);
     localStorage.removeItem(DKEY);
     $('#draftNote').textContent = '';
@@ -286,7 +287,7 @@
   function setEditing(key, d) {
     editingKey = key;
     var n = $('#editNote');
-    if (key && d) { n.textContent = 'تعديل نموذج محفوظ: ' + d.studentName + ' (' + d.ministerialNo + ') — ' + d.stage + '، ' + versionTitle(d.version) + '. الحفظ يستبدل هذا النموذج، أما إذا غيّرت المرحلة أو النسخة فيُحفظ نموذج جديد ويبقى هذا كما هو.'; n.classList.remove('hidden'); $('#formTitle').textContent = 'تعديل بيانات المعلم الطالب'; }
+    if (key && d) { n.textContent = 'تعديل نموذج محفوظ: ' + d.studentName + ' (' + d.ministerialNo + ') — ' + formTitleOf(d) + '. الحفظ يستبدل هذا النموذج، أما إذا غيّرت التقييم فيُحفظ نموذج جديد ويبقى هذا كما هو.'; n.classList.remove('hidden'); $('#formTitle').textContent = 'تعديل بيانات المعلم الطالب'; }
     else { n.classList.add('hidden'); $('#formTitle').textContent = 'بيانات المعلم الطالب'; }
   }
   $('#btnClear').onclick = function () { if (confirmBox('تفريغ كل حقول النموذج؟')) resetForm(false); };
@@ -300,7 +301,7 @@
     var bad = validate(d);
     if (bad) return markInvalid(bad[0], bad[1]);
     var dup = students.filter(function (s) { return s.ministerialNo === d.ministerialNo && s.stage === d.stage && s.version === d.version; })[0];
-    if (dup && dup.key !== editingKey && !confirmBox('يوجد نموذج محفوظ لهذا الرقم الوزاري بنفس المرحلة والنسخة (' + dup.studentName + ').\nالحفظ سيستبدل النموذج السابق. متابعة؟')) return;
+    if (dup && dup.key !== editingKey && !confirmBox('يوجد نموذج محفوظ لهذا الرقم الوزاري في التقييم نفسه (' + dup.studentName + ').\nالحفظ سيستبدل النموذج السابق. متابعة؟')) return;
     sending = true; $('#btnSubmit').disabled = true;
     P.busy(true, 'جارٍ الحفظ…');
     P.post({ action: 'submit', cohort: cohort.code, email: session.email, token: session.token, data: d }).then(function (r) {
@@ -348,25 +349,26 @@
     });
   }
   $('#btnRefresh').onclick = function () { refreshStudents(); };
-  function versionTitle(v) { return VERSION_TITLES[v] || v; }
-  // سجل مستقل لكل نسخة
+  function byVersion(v) { return P.ASSESSMENTS.filter(function (a) { return a.version === v; })[0]; }
+  function formTitleOf(s) { return s.stage + ' — ' + s.version; }
+  // سجل مستقل لكل تقييم
   function renderStudents() {
     $('#countChip').textContent = students.length;
-    $('#studentsBody').innerHTML = P.LISTS.versions.map(function (v) {
-      var list = students.filter(function (s) { return s.version === v; });
-      return '<section class="ver" data-version="' + esc(v) + '"><h3><bdi>' + esc(versionTitle(v)) + '</bdi> <span class="chip">' + list.length + '</span></h3>' +
-        (list.length ? '<div class="tablewrap"><table class="list"><thead><tr><th>الرقم الوزاري</th><th>المعلم الطالب</th><th>المرحلة</th><th>آخر حفظ</th><th></th></tr></thead><tbody>' + list.map(studentRow).join('') + '</tbody></table></div>'
+    $('#studentsBody').innerHTML = P.ASSESSMENTS.map(function (a) {
+      var list = students.filter(function (s) { return s.version === a.version; });
+      return '<section class="ver" data-version="' + esc(a.version) + '"><h3><bdi>' + esc(a.title) + '</bdi> <span class="chip">' + list.length + '</span></h3>' +
+        (list.length ? '<div class="tablewrap"><table class="list"><thead><tr><th>الرقم الوزاري</th><th>المعلم الطالب</th><th>آخر حفظ</th><th></th></tr></thead><tbody>' + list.map(studentRow).join('') + '</tbody></table></div>'
           : '<p class="empty">لا توجد نماذج محفوظة في هذا السجل.</p>') + '</section>';
     }).join('');
   }
   function studentRow(s) {
-    var k = esc(s.key);
-    return '<tr><td class="ltr">' + esc(s.ministerialNo) + '</td><td>' + esc(s.studentName) + '</td><td>' + esc(s.stage) + '</td><td class="hint">' + esc(String(s.updatedAt).replace('T', ' ').slice(0, 16)) + '</td>' +
+    var k = esc(s.key), odd = byVersion(s.version).stage !== s.stage; // نموذج قديم بتقييم مع أداة الآخر
+    return '<tr><td class="ltr">' + esc(s.ministerialNo) + '</td><td>' + esc(s.studentName) + (odd ? ' <span class="chip">' + esc(s.stage) + '</span>' : '') + '</td><td class="hint">' + esc(String(s.updatedAt).replace('T', ' ').slice(0, 16)) + '</td>' +
       '<td class="acts"><button class="btn ghost small" data-pdf="' + k + '">PDF</button> <button class="btn light small" data-edit="' + k + '">تعديل</button> <button class="btn danger small" data-del="' + k + '">حذف</button></td></tr>';
   }
   function deleteStudent(key) {
     var s = students.filter(function (x) { return x.key === key; })[0]; if (!s) return;
-    if (!confirmBox('حذف هذا النموذج؟\n' + s.studentName + ' (' + s.ministerialNo + ')\n' + s.stage + '، ' + versionTitle(s.version) + '\n\nتُحذف هذه النسخة وحدها، وتبقى نماذج الطالب الأخرى كما هي.')) return;
+    if (!confirmBox('حذف هذا النموذج؟\n' + s.studentName + ' (' + s.ministerialNo + ')\n' + formTitleOf(s) + '\n\nيُحذف هذا النموذج وحده، وتبقى نماذج الطالب الأخرى كما هي.')) return;
     P.busy(true, 'جارٍ الحذف…');
     P.post({ action: 'deleteSubmission', cohort: cohort.code, email: session.email, token: session.token, key: key }).then(function (r) {
       P.busy(false);
@@ -411,13 +413,10 @@
         var name = r.profile.name + ' - ' + r.profile.section;
         P.downloadWorkbook(name, [
           { name: 'كل النماذج', rows: recs.map(P.excelRow), note: 'لا توجد نماذج محفوظة بعد' }
-        ].concat(P.LISTS.stages.reduce(function (acc, st) {
-          P.LISTS.versions.forEach(function (v) {
-            var sub = recs.filter(function (x) { return x.stage === st && x.version === v; });
-            if (sub.length) acc.push({ name: st + ' - ' + v, rows: sub.map(P.excelRow) });
-          });
-          return acc;
-        }, [])));
+        ].concat(P.ASSESSMENTS.map(function (a) {
+          var sub = recs.filter(function (x) { return x.stage === a.stage && x.version === a.version; });
+          return { name: a.stage + ' - ' + a.version, rows: sub.map(P.excelRow) };
+        }).filter(function (s) { return s.rows.length; })));
         P.toast('تم تنزيل ملف Excel (' + recs.length + ' نموذجاً)', 'ok');
       });
     });

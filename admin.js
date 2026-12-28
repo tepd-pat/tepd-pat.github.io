@@ -113,9 +113,7 @@
         var recs = x.r.rows.map(function (row) { return P.rowToRecord(x.r.fields, row); });
         var studs = {}; recs.forEach(function (q) { studs[q.teEmail + '|' + q.ministerialNo] = 1; });
         var o = { 'الدفعة': x.c.name, 'مدرسون مسجلون': x.r.teachers.filter(function (te) { return !te.removedAt; }).length, 'معلمون طلبة': Object.keys(studs).length, 'نماذج': recs.length };
-        P.LISTS.stages.forEach(function (s) { P.LISTS.versions.forEach(function (v) {
-          o[s + ' — ' + v] = recs.filter(function (q) { return q.stage === s && q.version === v; }).length;
-        }); });
+        P.ASSESSMENTS.forEach(function (a) { o[a.title] = P.countOf(recs, a); });
         summary.push(o);
         var rows = recs.sort(function (a, b) { return a.section.localeCompare(b.section, 'en', { numeric: true }) || a.studentName.localeCompare(b.studentName, 'ar'); })
           .map(function (q) { return Object.assign({ 'الدفعة': x.c.name }, P.excelRow(q)); });
