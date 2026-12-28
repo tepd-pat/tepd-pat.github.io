@@ -9,25 +9,34 @@
   // ------------------------------------------------------------ البداية
   if (!cohort) {
     $('#noCohort').classList.remove('hidden');
-    $('#cohortLinks').innerHTML = P.COHORTS.map(function (c) {
-      return '<p><a href="?c=' + c.code + '">' + esc(c.name) + '</a></p>';
-    }).join('');
+    $('#cohortLinks').innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    P.post({ action: 'cohorts' }, { tries: 2 }).then(function (r) {
+      $('#cohortLinks').innerHTML = (r.ok ? r.cohorts : P.COHORTS).map(function (c) {
+        return '<p><a href="?c=' + esc(c.code) + '">' + esc(c.name) + '</a></p>';
+      }).join('');
+    });
     return;
   }
   SKEY = 'pat.session.' + cohort.code;
   DKEY = 'pat.draft.' + cohort.code;
-  document.title = cohort.name + ' — TEPD PAT';
-  $('#cohortPill').textContent = cohort.name;
-  $('#cohortPill').classList.remove('hidden');
 
   buildForm();
   try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { session = null; }
   if (session && session.token) showApp(); else showAuth();
 
-  // حالة الدفعة (مفتوحة/مغلقة) — لا تعطّل الصفحة إن فشلت
-  P.post({ action: 'cohort', cohort: cohort.code }, { tries: 2 }).then(function (r) {
-    if (r.ok && !r.cohort.open) $('#closedMsg').classList.remove('hidden');
-    if (!r.ok && r.code === 'NO_COHORT') { $('#authCard').classList.add('hidden'); $('#app').classList.add('hidden'); P.toast(r.message, 'err', 10000); }
+  // اسم الدفعة وحالتها (مفتوحة/مغلقة/محذوفة) — لا تعطّل الصفحة إن فشلت
+  P.syncCohort(cohort, {
+    show: function () {
+      document.title = cohort.name + ' — TEPD PAT';
+      $('#cohortPill').textContent = cohort.name;
+      $('#cohortPill').classList.remove('hidden');
+    },
+    stopped: function (msg) {
+      ['#authCard', '#app', '#cohortPill'].forEach(function (x) { $(x).classList.add('hidden'); });
+      $('#noCohort').innerHTML = '<h2>الرابط لا يعمل</h2><p>' + esc(msg) + '</p>';
+      $('#noCohort').classList.remove('hidden');
+    },
+    done: function (r) { if (r.ok && !r.cohort.open) $('#closedMsg').classList.remove('hidden'); }
   });
 
   // ------------------------------------------------------------ التسجيل والدخول

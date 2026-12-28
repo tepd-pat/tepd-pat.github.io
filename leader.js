@@ -5,8 +5,16 @@
   var cohort = P.cohortFromUrl();
   if (!cohort) { $('#noCohort').classList.remove('hidden'); return; }
   var PKEY = 'pat.leader.' + cohort.code, pin = sessionStorage.getItem(PKEY);
-  $('#cohortPill').textContent = cohort.name; $('#cohortPill').classList.remove('hidden');
-  document.title = 'لوحة ' + cohort.name;
+  function showName() {
+    $('#cohortPill').textContent = cohort.name; $('#cohortPill').classList.remove('hidden');
+    document.title = 'لوحة ' + cohort.name;
+  }
+  function showStopped(msg) {
+    ['#loginCard', '#dash', '#cohortPill'].forEach(function (x) { $(x).classList.add('hidden'); });
+    $('#noCohort').innerHTML = '<h2>الرابط لا يعمل</h2><p>' + esc(msg) + '</p>';
+    $('#noCohort').classList.remove('hidden');
+  }
+  P.syncCohort(cohort, { show: showName, stopped: showStopped });
   var teLink = location.href.replace(/leader\.html.*$/, '') + '?c=' + cohort.code;
   $('#teLink').textContent = teLink;
   $('#btnCopy').onclick = function () {
@@ -40,7 +48,9 @@
       P.busy(false);
       if (!r.ok) {
         sessionStorage.removeItem(PKEY);
-        $('#dash').classList.add('hidden'); $('#loginCard').classList.remove('hidden');
+        if (r.code === 'NO_COHORT') return showStopped(r.message);
+        $('#dash').classList.add('hidden');
+        $('#loginCard').classList.remove('hidden');
         var e = $('#loginErr'); e.textContent = r.message; e.classList.remove('hidden'); return;
       }
       sessionStorage.setItem(PKEY, pin);
@@ -50,6 +60,7 @@
   }
 
   function render(r) {
+    P.nameCohort(cohort, r.cohort.name, showName);
     var t = r.totals, cols = P.ASSESSMENTS.map(function (a) { return a.title; });
     // نماذج قديمة حُفظت بتقييم مع أداة الآخر، إن وُجدت: تظهر ولا تسقط من الأعداد
     var sv = cols.concat(Object.keys(t.byStageVersion).filter(function (k) { return cols.indexOf(k) < 0; }).sort());

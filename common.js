@@ -4,6 +4,7 @@
 
   var API_URL = 'https://script.google.com/macros/s/AKfycbxfWWgoRdmxUDrU4ubh-6WP73alM4TSDMXv-tDaTfRIxPGVea6zXu0MbX20lKmawCJH/exec';
 
+  // الأسماء الأولى فقط: القائمة الفعلية من الخادم، لأن المدير يبدّل القادة ويضيفهم ويحذفهم من لوحته
   var COHORTS = [
     { code: 'manadi', name: 'دفعة أسامة المنادي' },
     { code: 'najjar', name: 'دفعة محمد النجار' },
@@ -86,7 +87,24 @@
   function cohortFromUrl() {
     var p = new URLSearchParams(location.search);
     var c = (p.get('c') || p.get('cohort') || '').toLowerCase();
-    return COHORTS.filter(function (x) { return x.code === c; })[0] || null;
+    if (!/^[a-z0-9]{2,20}$/.test(c)) return null;
+    var known = COHORTS.filter(function (x) { return x.code === c; })[0], saved = null;
+    try { saved = localStorage.getItem('pat.cohort.' + c); } catch (e) {}
+    return { code: c, name: saved || (known ? known.name : '') };
+  }
+  /** اسم الدفعة وحالتها من الخادم: show() عند معرفة الاسم أو تغيّره، وstopped(الرسالة) إن حُذفت الدفعة أو لم توجد، وdone(الرد) */
+  function syncCohort(cohort, o) {
+    if (cohort.name) o.show();
+    post({ action: 'cohort', cohort: cohort.code }, { tries: 2 }).then(function (r) {
+      if (r.code === 'NO_COHORT') return o.stopped(r.message);
+      if (r.ok) nameCohort(cohort, r.cohort.name, o.show);
+      if (o.done) o.done(r);
+    });
+  }
+  function nameCohort(cohort, name, show) {
+    try { localStorage.setItem('pat.cohort.' + cohort.code, name); } catch (e) {}
+    if (cohort.name === name) return;
+    cohort.name = name; show();
   }
   function safeName(s) { return String(s).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim(); }
 
@@ -309,7 +327,7 @@
   global.PAT = {
     API_URL: API_URL, COHORTS: COHORTS, PROJECT_EN: PROJECT_EN, DEFAULT_PROJECT: DEFAULT_PROJECT, LISTS: LISTS, ASSESSMENTS: ASSESSMENTS, countOf: countOf, LEVELS: LEVELS, EVIDENCE: EVIDENCE, CRITERIA: CRITERIA,
     COMMENT_AFTER: COMMENT_AFTER, COMMENT_RANGE: COMMENT_RANGE,
-    $: $, $all: $all, esc: esc, digits: digits, normSection: normSection, todayIso: todayIso, cohortFromUrl: cohortFromUrl, safeName: safeName,
+    $: $, $all: $all, esc: esc, digits: digits, normSection: normSection, todayIso: todayIso, cohortFromUrl: cohortFromUrl, syncCohort: syncCohort, nameCohort: nameCohort, safeName: safeName,
     toast: toast, busy: busy, askPin: askPin, post: post,
     rowToRecord: rowToRecord, excelRow: excelRow, downloadWorkbook: downloadWorkbook, evidenceNames: evidenceNames, totals: totals,
     downloadPdf: downloadPdf, pdfHtml: pdfHtml, pdfFileName: pdfFileName, cohortSheets: cohortSheets

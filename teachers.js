@@ -10,10 +10,10 @@
   };
 
   /** نافذة: submit(النموذج، showError، close) عند الضغط على زر المتابعة */
-  function dialog(title, html, okLabel, okClass, submit) {
+  function dialog(title, html, okLabel, okClass, submit, cancelLabel) {
     var ov = document.createElement('div'), back = document.activeElement; ov.className = 'overlay on';
     ov.innerHTML = '<form class="modal form" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" novalidate><h3>' + esc(title) + '</h3>' + html +
-      '<div class="alert err hidden" role="alert"></div><div class="row" style="margin-top:18px"><button class="btn ' + okClass + '">' + esc(okLabel) + '</button><button type="button" class="btn light" data-cancel>إلغاء</button></div></form>';
+      '<div class="alert err hidden" role="alert"></div><div class="row" style="margin-top:18px"><button class="btn ' + okClass + '">' + esc(okLabel) + '</button><button type="button" class="btn light" data-cancel>' + (cancelLabel || 'إلغاء') + '</button></div></form>';
     document.body.appendChild(ov);
     var f = ov.firstChild, err = $('.alert.err', f);
     function close() { ov.remove(); if (back && back.focus) back.focus(); }
@@ -36,6 +36,8 @@
   function field(name, label, attrs, full, hint) {
     return '<div' + (full ? ' class="full"' : '') + '><label class="f" for="t_' + name + '">' + label + '</label><input id="t_' + name + '" name="' + name + '" type="text" autocomplete="off" ' + attrs + '>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
   }
+
+  P.dialog = dialog; P.dialogField = field;
 
   /**
    * o.auth() → { cohort, pin, as }   o.addButton / o.body / o.removed عناصر الصفحة   o.changed() بعد كل تغيير
@@ -94,6 +96,14 @@
       });
     });
 
+    o.removed.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-purge]'); if (!b) return;
+      var t = data.removed.filter(function (x) { return x.email === b.dataset.purge; })[0]; if (!t) return;
+      dialog('حذف ' + t.name + ' نهائياً؟', '<p>لا توجد نماذج محفوظة لهذا المدرس. يُمسح تسجيله ولا يمكن إرجاعه، ويستطيع التسجيل من جديد بالبريد نفسه.</p>', 'حذف نهائي', 'danger', function (f, showError, close) {
+        send({ action: 'purgeTeacher', email: t.email }, showError, function () { close(); P.toast('حُذف ' + t.name + ' نهائياً', 'ok'); o.changed(); });
+      });
+    });
+
     return {
       deleteButton: function (t) { return '<button type="button" class="btn danger small" data-remove="' + esc(t.email) + '" aria-label="حذف ' + esc(t.name) + '">حذف</button>'; },
       show: function (r) {
@@ -101,7 +111,8 @@
         data = { teachers: r.teachers, removed: r.removed || [] };
         o.removed.innerHTML = data.removed.length ? '<details class="gone"' + (open ? ' open' : '') + '><summary>المدرسون المحذوفون (' + data.removed.length + ')</summary><div class="tablewrap"><table class="list"><thead><tr><th>الشعبة</th><th>الاسم</th><th class="c-mail">البريد</th><th>النماذج</th><th>تاريخ الحذف</th><th></th></tr></thead><tbody>' +
           data.removed.map(function (t) {
-            return '<tr><td><span class="chip">' + esc(t.section) + '</span></td><td>' + esc(t.name) + '</td><td class="ltr hint c-mail">' + esc(t.email) + '</td><td>' + t.total + '</td><td class="hint ltr">' + P.shortTime(t.removedAt) + '</td><td class="acts"><button type="button" class="btn light small" data-restore="' + esc(t.email) + '" aria-label="إرجاع ' + esc(t.name) + '">إرجاع</button></td></tr>';
+            return '<tr><td><span class="chip">' + esc(t.section) + '</span></td><td>' + esc(t.name) + '</td><td class="ltr hint c-mail">' + esc(t.email) + '</td><td>' + t.total + '</td><td class="hint ltr">' + P.shortTime(t.removedAt) + '</td><td class="acts"><button type="button" class="btn light small" data-restore="' + esc(t.email) + '" aria-label="إرجاع ' + esc(t.name) + '">إرجاع</button>' +
+              (t.total ? '' : ' <button type="button" class="btn danger small" data-purge="' + esc(t.email) + '" aria-label="حذف ' + esc(t.name) + ' نهائياً">حذف نهائي</button>') + '</td></tr>';
           }).join('') + '</tbody></table></div></details>' : '';
       }
     };
